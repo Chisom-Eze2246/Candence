@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="16" fill="#421d24"/>
+  <!-- Elegant Candence Monogram C with rhythm dot -->
+  <path d="M42 22.5C39.5 19.5 35.5 18 31 18C22.5 18 16 24.2 16 32C16 39.8 22.5 46 31 46C35.8 46 39.8 44.2 42.5 41" stroke="#f2f0eb" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+  <circle cx="43" cy="22" r="3" fill="#d4c7ff"/>
+</svg>

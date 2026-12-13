@@ -1,72 +1,74 @@
 # CLAUDE.md: Candence
 
-> **Status of this file:** written from a handoff brief of earlier Antigravity/Gemini work.
-> As of 2026-12-13 the app source code is **not in this repository yet** (only README.md).
-> Treat everything below as unverified until the code is pushed and checked. Update this
-> file once it is.
+Candence is an AI-powered personal planning web app ("personal life OS") for students, young
+professionals, founders and everyday people. Production: https://candence-app.vercel.app
+(Vercel project `candence`).
 
-## What Candence is
-An AI-powered personal planning web app ("personal OS") for students, young professionals,
-founders and builders. Features: landing page + waitlist, email and Google sign-in, 3-step
-onboarding, dashboard with live stats, planner (tasks), goals with progress bars, habits,
-AI Life Coach, "Plan with AI" generator, floating coach widget.
-Production: https://candence-app.vercel.app (Vercel project `candence`).
+This source was rebuilt on 2026-12-13 from the deployed production bundle, because the original
+source (written in Antigravity) was never pushed to git. It matches the live site (Phase 4) screen
+for screen, plus the small fixes listed under "Known gaps". The Phase 5 work from Antigravity was
+never deployed and is lost; see "Next up".
 
 ## Stack
-- React + TypeScript, Vite, Tailwind CSS (`tailwind.config.js`), lucide icons, canvas-confetti
-- Supabase for database and auth (email + password, Google OAuth). Project ref
-  `tvggcdlmnomeotvibzki`. Schema in `supabase_schema.sql`. Tables: profiles, tasks, goals,
-  milestones, habits, waitlist, plus a habit check-in table. RLS by `user_id`.
-  - Note: the Supabase project connected to Claude Code sessions (`cqxicmmgmntmnehygsbi`)
-    is a **different, unrelated app**. Never run queries or migrations for Candence against it.
-- AI: Google Gemini through the Vercel serverless function `api/plan.js`
-  (primary `gemini-3.5-flash`, fallback `gemini-3.1-flash-lite`, 800-char input limit,
-  JSON validation with one retry, then a built-in fallback planner).
-- Hosting: Vercel. Server-side env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`.
-  Supabase client env var names: unknown (check `.env.example`).
+- React 19 + TypeScript, Vite 8, Tailwind CSS 3 (`tailwind.config.js`), lucide-react, canvas-confetti
+- Supabase (database + auth: email/password and Google OAuth). Project ref `tvggcdlmnomeotvibzki`.
+  Client in `src/services/supabase.ts`. The publishable key defaults to the live one and can be
+  overridden with `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (see `.env.example`).
+  - The Supabase project connected to Claude Code sessions (`cqxicmmgmntmnehygsbi`) is a
+    **different, unrelated app**. Never run queries or migrations for Candence against it.
+- AI: Google Gemini via the Vercel function `api/plan.js` (primary `GEMINI_MODEL`, default
+  `gemini-3.5-flash`, fallback `gemini-3.1-flash-lite`, 800-char limit, JSON schema + validation,
+  one retry). On failure it returns 503 and the browser uses `fallbackPlan()` in `aiCoach.ts`.
+- Vercel server env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`. Never prefix them with `VITE_`.
 
-## Expected layout
+## Layout
 ```
-api/plan.js                  Vercel serverless AI planner
-public/                      manifest.json, favicon.svg, candence-og.svg, robots.txt,
-                             sitemap.xml, mindmate-mascot.jpg (logo/mascot)
-src/main.tsx                 entry, with a fallback error screen
-src/App.tsx                  routing, auth listener, protected routes, onboarding trigger
-src/index.css                design tokens
-src/types/index.ts           shared types
-src/services/                storage.ts (data layer), supabase.ts (client, auth, profiles),
-                             aiCoach.ts (coach responses)
-src/views/                   Landing, Dashboard, Plan, Goals, Habits, Coach, Privacy, Terms
-src/components/common/       Navbar, AuthModal, AIPlanModal, OnboardingModal, WaitlistModal,
-                             FloatingCoachWidget, MascotAvatar, ReminderBanner, MobileBottomNav
-supabase_schema.sql, vercel.json, .env.example
+api/plan.js                 Vercel serverless AI planner
+public/                     favicon.svg, candence-og.svg, mindmate-mascot.jpg (logo), manifest, robots, sitemap
+supabase_schema.sql         tables + RLS (idempotent; reconstructed from the app's queries)
+src/main.tsx                entry + error boundary ("Reload Page" screen)
+src/App.tsx                 state, routing (view state, not URLs), auth listener, all mutations
+src/types/index.ts          shared types
+src/services/supabase.ts    Supabase client, row mappers, CRUD, auth
+src/services/storage.ts     local workspace (localStorage per user), date/id helpers
+src/services/aiCoach.ts     /api/plan client, fallback planner, coach chat text
+src/components/common/      Navbar, MascotAvatar, FloatingCoachWidget, AuthModal, WaitlistModal,
+                            AIPlanModal, OnboardingModal
+src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
 ```
-`src/views/FinanceSkillsView.tsx` is a leftover from a removed feature and should be deleted.
+Data flow: App holds one `UserState`, saved to localStorage on every change. Tasks, goals,
+milestones and profile also sync to Supabase. Habits are created in Supabase but check-ins are
+local only.
 
 ## Commands (run from the project root)
-- Install: `npm install` (unconfirmed)
-- Dev: `npm run dev -- --host 127.0.0.1 --port 3000`
-- Type check: `npx tsc --noEmit -p tsconfig.app.json` (must be 0 errors)
-- Build: `npx vite build`
-- Tests: none exist yet.
-- Always build from inside the project root. Building from elsewhere made Tailwind skip its
-  utilities (CSS around 4 KB instead of around 25 KB) and caused a blank page in production.
+- Install: `npm install`
+- Dev: `npm run dev`
+- Type check: `npm run typecheck` (must be 0 errors)
+- Build: `npm run build` (type check + vite build into dist/). CSS should be about 26 KB; a ~4 KB
+  CSS file means Tailwind did not scan src/ (config paths are pinned to avoid this).
+- Tests: none yet.
+- Deploy: Vercel builds from GitHub (framework preset Vite, output `dist`).
 
 ## Rules
-- No finance or skill-tracking features, and no finance wording anywhere in the copy.
+- No finance or skill-tracking features, and no finance wording in copy.
 - No em dashes in user-facing copy.
 - New accounts start empty: no seed or demo data.
 - AI plans are review-before-saving: nothing is written until the user clicks "Add to my plan".
-- The Gemini key stays server-side only: no `VITE_` prefix, never in the browser bundle.
+- The Gemini key stays server-side only.
 - Never commit `.env`, tokens or keys. Never paste secrets into chat.
-- Design: Superhuman-style editorial light theme. Parchment `#f2f0eb`, ink `#292827`,
-  hairline borders `#e3e3e2`. Token names: parchment, paper, ink, stone, wine, violet, lilac,
-  lagoon, mist. The mascot image is used for favicon, navbar badge, hero, coach avatar and widget.
-- Any schema change goes into `supabase_schema.sql` and must be applied to Supabase
-  before the code that depends on it is deployed.
+- Design: Superhuman-style editorial light theme. Tokens in `tailwind.config.js`: parchment
+  #f2f0eb, paper #fff, ink #292827, stone #666, wine #421d24, violet #714cb6, lilac #d4c7ff,
+  lagoon #0c4243, mist #e3e3e2. Font Inter. Mascot image used for logo, avatar and widget.
+- Dates: use `todayISO()` / `toLocalISODate()` from storage.ts (local time), never
+  `toISOString().split('T')[0]` (UTC, wrong day near midnight).
+- Schema changes go in `supabase_schema.sql` and must be applied in Supabase before deploying code
+  that depends on them.
 
-## Current state (per brief)
-- Phases 1 to 4 done and deployed (auth, RLS, tasks, goals, dashboard, server-side Gemini,
-  Plan with AI, Google sign-in, mobile drawer, onboarding).
-- Phase 5 written and built but NOT deployed or tested: due-time reminders, mobile bottom
-  nav, daily AI rate limiting, habit cloud sync, goal-linking fixes.
+## Known gaps (inherited from the live app)
+- Habit check-ins and habit deletes are not synced to Supabase; habits are not loaded from it.
+- Chat history lives in localStorage only.
+- New goals created in the Goals view get four starter milestones.
+- No URL routing beyond /privacy and /terms; no mobile bottom nav; no reminders; no AI rate limit.
+
+## Next up (the lost Phase 5)
+Due-time reminders, mobile bottom navigation, daily AI usage limit, habit cloud sync.
