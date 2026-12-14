@@ -94,7 +94,7 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderB
     fresh.forEach((r) => {
       showLocalNotification(`Coming up: ${r.task.title}`, {
         body: `${describe(r)} · ${r.task.dueTime}`,
-        icon: '/mindmate-mascot.jpg',
+        icon: '/icon-192.png',
         tag: `candence-${r.task.id}`,
       });
     });
