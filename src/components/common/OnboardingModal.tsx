@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Calendar, Check, Circle, CircleAlert, CircleCheck, Clock, Sparkles, Target, Zap } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import type { AIPlan, EnergyLevel, NewGoal, NewTask, UserState } from '../../types';
+import type { AIPlan, DailyRhythm, EnergyLevel, NewGoal, NewTask, UserState } from '../../types';
 import { generatePlan } from '../../services/aiCoach';
-import { todayISO } from '../../services/storage';
+import { browserTimezone, todayISO } from '../../services/storage';
+import { RhythmFields } from './RhythmFields';
+import { pickRhythm } from './DailyRhythmModal';
 import { MascotAvatar } from './MascotAvatar';
 import { PRIORITY_BADGE } from './AIPlanModal';
 
@@ -11,6 +13,7 @@ export interface OnboardingResult {
   name: string;
   primaryFocus: string;
   energy: EnergyLevel;
+  rhythm: DailyRhythm;
   goal?: NewGoal;
   tasks: NewTask[];
 }
@@ -20,6 +23,7 @@ interface OnboardingModalProps {
   initialName?: string;
   initialEnergy?: EnergyLevel;
   state: UserState;
+  userId?: string;
   onComplete: (result: OnboardingResult) => Promise<void>;
 }
 
@@ -47,6 +51,7 @@ export const OnboardingModal = ({
   initialName,
   initialEnergy,
   state,
+  userId,
   onComplete,
 }: OnboardingModalProps) => {
   const [step, setStep] = useState(1);
@@ -60,6 +65,7 @@ export const OnboardingModal = ({
   const [plan, setPlan] = useState<AIPlan | null>(null);
   const [includeGoal, setIncludeGoal] = useState(true);
   const [selected, setSelected] = useState<number[]>([]);
+  const [rhythm, setRhythm] = useState<DailyRhythm>(() => pickRhythm(state));
 
   useEffect(() => {
     if (!isOpen) return;
@@ -70,6 +76,8 @@ export const OnboardingModal = ({
     setPlan(null);
     setError(null);
     setSaving(false);
+    setRhythm({ ...pickRhythm(state), timezone: browserTimezone() });
+    // state is read once when the setup opens.
   }, [isOpen, initialName, initialEnergy]);
 
   if (!isOpen) return null;
@@ -83,10 +91,14 @@ export const OnboardingModal = ({
     setGenerating(true);
     try {
       const result = await generatePlan(text, { ...state, name: displayName(), currentEnergy: energy });
+      if (result.limitReached) {
+        setError(result.reply);
+        return;
+      }
       setPlan(result);
       setIncludeGoal(!!result.goal);
       setSelected((result.tasks || []).map((_, i) => i));
-      setStep(3);
+      setStep(4);
     } catch {
       setError(
         'Could not generate a starter plan right now. You can try again or start with a clean workspace.',
@@ -102,7 +114,7 @@ export const OnboardingModal = ({
   const skip = async () => {
     setSaving(true);
     try {
-      await onComplete({ name: displayName(), primaryFocus: focus, energy, tasks: [] });
+      await onComplete({ name: displayName(), primaryFocus: focus, energy, rhythm, tasks: [] });
     } finally {
       setSaving(false);
     }
@@ -139,7 +151,7 @@ export const OnboardingModal = ({
           durationMinutes: t.durationMinutes || 30,
           status: 'pending',
         }));
-      await onComplete({ name: displayName(), primaryFocus: focus, energy, goal, tasks });
+      await onComplete({ name: displayName(), primaryFocus: focus, energy, rhythm, goal, tasks });
       confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
     } finally {
       setSaving(false);
@@ -153,13 +165,14 @@ export const OnboardingModal = ({
           <div className="flex items-center gap-2.5">
             <MascotAvatar size="sm" />
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-wine">
-                Welcome Setup · Step {step} of {plan ? 3 : 2}
+              <span className="block whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-wine">
+                Welcome Setup · Step {step} of 4
               </span>
               <h2 className="text-lg sm:text-xl font-semibold text-ink leading-tight">
                 {step === 1 && 'Make Candence yours'}
-                {step === 2 && 'Turn a goal into your first plan'}
-                {step === 3 && 'Review your starter plan'}
+                {step === 2 && 'Your daily rhythm'}
+                {step === 3 && 'Turn a goal into your first plan'}
+                {step === 4 && 'Review your starter plan'}
               </h2>
             </div>
           </div>
@@ -173,8 +186,8 @@ export const OnboardingModal = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          {[1, 2, 3].map((n) => (
+        <div className="grid grid-cols-4 gap-2">
+          {[1, 2, 3, 4].map((n) => (
             <div key={n} className={`h-1.5 rounded-full transition-colors ${step >= n ? 'bg-wine' : 'bg-mist'}`} />
           ))}
         </div>
@@ -246,7 +259,7 @@ export const OnboardingModal = ({
                 onClick={() => setStep(2)}
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-wine text-white text-xs font-medium hover:opacity-90 transition-all inline-flex items-center justify-center gap-2"
               >
-                <span>Next: Set Your First Plan</span>
+                <span>Next: Your Daily Rhythm</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -254,6 +267,34 @@ export const OnboardingModal = ({
         )}
 
         {step === 2 && (
+          <div className="space-y-4">
+            <p className="text-xs text-stone leading-relaxed">
+              Candence plans around your energy. Tell it when you wake and sleep, and it will check in each
+              morning and evening at the right time.
+            </p>
+            <RhythmFields value={rhythm} onChange={setRhythm} userId={userId} />
+            <div className="pt-2 flex flex-col-reverse sm:flex-row items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="w-full sm:w-auto px-4 py-2 rounded-xl border border-mist bg-parchment text-xs font-medium text-stone hover:text-ink inline-flex items-center justify-center gap-1.5"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep(3)}
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-wine text-white text-xs font-medium hover:opacity-90 transition-all inline-flex items-center justify-center gap-2"
+              >
+                <span>Next: Set Your First Plan</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
           <div className="space-y-4">
             <p className="text-xs text-stone leading-relaxed">
               Type one goal you want to make progress on, or tell Candence what your day looks like.
@@ -317,7 +358,7 @@ export const OnboardingModal = ({
               <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
+                  onClick={() => setStep(2)}
                   disabled={generating}
                   className="w-full sm:w-auto px-4 py-2 rounded-xl border border-mist bg-parchment text-xs font-medium text-stone hover:text-ink inline-flex items-center justify-center gap-1.5"
                 >
@@ -337,7 +378,7 @@ export const OnboardingModal = ({
           </div>
         )}
 
-        {step === 3 && plan && (
+        {step === 4 && plan && (
           <div className="space-y-4">
             <div className="p-3.5 rounded-xl bg-parchment border border-mist space-y-1">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-wine">
@@ -429,7 +470,7 @@ export const OnboardingModal = ({
             <div className="pt-3 border-t border-mist flex flex-col sm:flex-row items-center justify-between gap-2.5">
               <button
                 type="button"
-                onClick={() => setStep(2)}
+                onClick={() => setStep(3)}
                 disabled={saving}
                 className="w-full sm:w-auto px-4 py-2 rounded-xl bg-parchment border border-mist text-xs font-medium text-stone hover:text-ink"
               >

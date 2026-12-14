@@ -2,6 +2,7 @@
 // Turns a user's prompt into a reviewable plan using Google Gemini.
 // The API key lives only in the server environment (GEMINI_API_KEY), never in the browser.
 // If Gemini fails, it returns 503 and the browser uses its built-in fallback planner.
+// Only signed-in users can call it, and each user gets AI_DAILY_LIMIT plans per day.
 
 const PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 const FALLBACK_MODEL = 'gemini-3.1-flash-lite';
@@ -9,6 +10,11 @@ const MAX_PROMPT_CHARS = 800;
 const PRIORITIES = ['high', 'medium', 'low'];
 const CATEGORIES = ['work', 'learning', 'health', 'personal'];
 const GOAL_CATEGORIES = ['career', 'health', 'mindset', 'learning', 'personal'];
+const DAILY_LIMIT = Math.max(1, parseInt(process.env.AI_DAILY_LIMIT, 10) || 20);
+// Public values (the same ones the browser uses); Row-Level Security protects the data.
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tvggcdlmnomeotvibzki.supabase.co';
+const SUPABASE_ANON_KEY =
+  process.env.SUPABASE_ANON_KEY || 'sb_publishable_hzbVPFQ005i1WhVvHHS07A_xqZZov3J';
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -139,6 +145,48 @@ async function callGemini(model, text, apiKey) {
   return JSON.parse(out);
 }
 
+/** Returns the signed-in user for this access token, or null. */
+async function getUser(token) {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Adds one to the user's AI count for today and returns the new total.
+ * Returns null when the counter is unavailable (e.g. the Phase 5 SQL has not
+ * been run yet): the planner then stays open rather than breaking.
+ */
+async function consumeCredit(token) {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/consume_ai_credit`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) {
+      console.warn('AI usage counter unavailable:', r.status, (await r.text()).slice(0, 200));
+      return null;
+    }
+    const n = await r.json();
+    return typeof n === 'number' ? n : null;
+  } catch (err) {
+    console.warn('AI usage counter failed:', err.message);
+    return null;
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -154,8 +202,23 @@ export default async function handler(req, res) {
       .json({ error: `Please keep your request under ${MAX_PROMPT_CHARS} characters.` });
   }
 
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token || !(await getUser(token))) {
+    return res.status(401).json({ error: 'Please sign in to use the AI planner.' });
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'AI planner is not configured.' });
+
+  const used = await consumeCredit(token);
+  const usage = used === null ? null : { used: Math.min(used, DAILY_LIMIT), limit: DAILY_LIMIT };
+  if (used !== null && used > DAILY_LIMIT) {
+    return res.status(429).json({
+      error: `You've used all ${DAILY_LIMIT} AI plans for today. Your plans reset tomorrow.`,
+      usage,
+    });
+  }
 
   const today = typeof body.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.today)
     ? body.today
@@ -167,7 +230,7 @@ export default async function handler(req, res) {
   for (let i = 0; i < attempts.length; i++) {
     try {
       const plan = normalisePlan(await callGemini(attempts[i], text, apiKey), today);
-      if (plan) return res.status(200).json(plan);
+      if (plan) return res.status(200).json({ ...plan, usage });
     } catch (err) {
       console.warn(`Plan attempt ${i + 1} failed:`, err.message);
       // A busy or missing model will not recover on an immediate retry: skip to the fallback.

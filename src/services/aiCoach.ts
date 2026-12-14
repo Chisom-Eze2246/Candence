@@ -1,5 +1,6 @@
 import type { AIPlan, EnergyLevel, Goal, Task } from '../types';
 import { toLocalISODate } from './storage';
+import { supabase } from './supabase';
 
 interface PlanContext {
   currentEnergy: EnergyLevel;
@@ -165,9 +166,14 @@ export const fallbackPlan = (prompt: string): AIPlan => {
 /** Ask the server-side planner (Gemini) for a plan; never throws. */
 export const generatePlan = async (prompt: string, ctx: PlanContext): Promise<AIPlan> => {
   try {
+    const { data: sessionData } = supabase ? await supabase.auth.getSession() : { data: null };
+    const token = sessionData?.session?.access_token;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
     const res = await fetch('/api/plan', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         prompt,
         today: toLocalISODate(new Date()),
@@ -191,8 +197,26 @@ export const generatePlan = async (prompt: string, ctx: PlanContext): Promise<AI
     if (res.ok) {
       const data = (await res.json()) as AIPlan;
       if (data && (data.reply || data.tasks)) {
-        return { reply: data.reply || '', goal: data.goal || null, tasks: data.tasks || [], suggestions: data.suggestions };
+        return {
+          reply: data.reply || '',
+          goal: data.goal || null,
+          tasks: data.tasks || [],
+          suggestions: data.suggestions,
+          usage: data.usage || undefined,
+        };
       }
+    }
+    if (res.status === 429) {
+      const data = await res.json().catch(() => ({}));
+      return {
+        reply:
+          data.error ||
+          "You've used all of today's AI plans. Your plans reset tomorrow, and you can still add tasks yourself.",
+        goal: null,
+        tasks: [],
+        usage: data.usage || undefined,
+        limitReached: true,
+      };
     }
   } catch (err) {
     console.warn('Call to /api/plan failed, using structured plan fallback:', err);

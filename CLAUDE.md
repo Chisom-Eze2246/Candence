@@ -5,9 +5,8 @@ professionals, founders and everyday people. Production: https://candence-app.ve
 (Vercel project `candence`).
 
 This source was rebuilt on 2026-12-13 from the deployed production bundle, because the original
-source (written in Antigravity) was never pushed to git. It matches the live site (Phase 4) screen
-for screen, plus the small fixes listed under "Known gaps". The Phase 5 work from Antigravity was
-never deployed and is lost; see "Next up".
+source (written in Antigravity) was never pushed to git. Phase 5 (reminders, mobile bottom nav,
+daily AI limit, habit cloud sync) was then rebuilt on top of it.
 
 ## Stack
 - React 19 + TypeScript, Vite 8, Tailwind CSS 3 (`tailwind.config.js`), lucide-react, canvas-confetti
@@ -19,26 +18,47 @@ never deployed and is lost; see "Next up".
 - AI: Google Gemini via the Vercel function `api/plan.js` (primary `GEMINI_MODEL`, default
   `gemini-3.5-flash`, fallback `gemini-3.1-flash-lite`, 800-char limit, JSON schema + validation,
   one retry). On failure it returns 503 and the browser uses `fallbackPlan()` in `aiCoach.ts`.
-- Vercel server env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`. Never prefix them with `VITE_`.
+  It requires a signed-in user (Supabase access token in `Authorization: Bearer`) and enforces a
+  per-user daily limit through the `consume_ai_credit()` RPC; if that RPC is missing it fails open.
+- Vercel server env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`, optional `AI_DAILY_LIMIT` (default 20).
+  Never prefix them with `VITE_`.
+- Phone notifications (web push): `public/sw.js` service worker; `src/services/push.ts` subscribes
+  and stores rows in `push_subscriptions`. `api/cron/checkins.js` sends the morning check-in and
+  evening reflection pushes. Supabase pg_cron (`supabase/cron_checkins.sql`) calls it every 15
+  minutes with `Authorization: Bearer CRON_SECRET` (Vercel Hobby cron is daily only).
+  Env vars: `VITE_VAPID_PUBLIC_KEY` (public, build time, so redeploy after changing it),
+  `VAPID_PRIVATE_KEY`, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` (server only), optional
+  `VAPID_SUBJECT`, `APP_URL`. iPhone needs iOS 16.4+ and the app added to the Home Screen.
 
 ## Layout
 ```
 api/plan.js                 Vercel serverless AI planner
-public/                     favicon.svg, candence-og.svg, mindmate-mascot.jpg (logo), manifest, robots, sitemap
-supabase_schema.sql         tables + RLS (idempotent; reconstructed from the app's queries)
+api/cron/checkins.js        push sender for morning check-ins and evening reflections
+public/                     favicon.svg, candence-og.svg, mindmate-mascot.jpg (logo), manifest, robots, sitemap, sw.js
+supabase/cron_checkins.sql  pg_cron schedule that calls the push sender (paste CRON_SECRET first)
+supabase_schema.sql         full schema + RLS (idempotent; reconstructed from the app's queries)
+supabase/migrations/        incremental SQL to run in the Supabase SQL editor, oldest first
 src/main.tsx                entry + error boundary ("Reload Page" screen)
 src/App.tsx                 state, routing (view state, not URLs), auth listener, all mutations
 src/types/index.ts          shared types
 src/services/supabase.ts    Supabase client, row mappers, CRUD, auth
 src/services/storage.ts     local workspace (localStorage per user), date/id helpers
 src/services/aiCoach.ts     /api/plan client, fallback planner, coach chat text
-src/components/common/      Navbar, MascotAvatar, FloatingCoachWidget, AuthModal, WaitlistModal,
-                            AIPlanModal, OnboardingModal
+src/services/rhythm.ts      circadian windows from wake/sleep times, which check-in is due
+src/services/push.ts        service worker registration, push subscribe/unsubscribe
+src/components/common/      Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
+                            AuthModal, WaitlistModal, AIPlanModal, OnboardingModal (4 steps incl. daily
+                            rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
+                            DailyRhythmModal (Navbar bell / mobile menu), RhythmFields
 src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
 ```
 Data flow: App holds one `UserState`, saved to localStorage on every change. Tasks, goals,
-milestones and profile also sync to Supabase. Habits are created in Supabase but check-ins are
-local only.
+milestones, habits (with check-ins in `habits.completed_dates`) and profile also sync to Supabase.
+If the `completed_dates` column is missing, habits still sync and check-ins stay on the device.
+Daily rhythm (wake/sleep, check-in times, timezone, tour_completed) lives on `profiles`; morning
+check-ins and evening reflections go in `checkins` (one per user, kind and day). The check-in modal
+opens when due while the app is open, or from `?checkin=morning|evening` (notification tap).
+Missing rhythm columns make `saveProfile` fall back to the base columns.
 
 ## Commands (run from the project root)
 - Install: `npm install`
@@ -64,11 +84,10 @@ local only.
 - Schema changes go in `supabase_schema.sql` and must be applied in Supabase before deploying code
   that depends on them.
 
-## Known gaps (inherited from the live app)
-- Habit check-ins and habit deletes are not synced to Supabase; habits are not loaded from it.
+## Known gaps
 - Chat history lives in localStorage only.
 - New goals created in the Goals view get four starter milestones.
-- No URL routing beyond /privacy and /terms; no mobile bottom nav; no reminders; no AI rate limit.
-
-## Next up (the lost Phase 5)
-Due-time reminders, mobile bottom navigation, daily AI usage limit, habit cloud sync.
+- No URL routing beyond /privacy and /terms.
+- Task due-time reminders only fire while the app is open; only check-ins are pushed.
+- Push needs the VAPID keys, CRON_SECRET, service role key and the pg_cron job to be set up.
+- The AI limit counts a request even if Gemini then fails.

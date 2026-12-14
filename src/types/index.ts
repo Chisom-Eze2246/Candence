@@ -82,16 +82,48 @@ export interface ChatMessage {
   suggestions?: string[];
 }
 
+export type CheckInKind = 'morning' | 'evening';
+
+/** A morning check-in or evening reflection, one of each per day. */
+export interface CheckIn {
+  id: string;
+  kind: CheckInKind;
+  /** Local date, "YYYY-MM-DD". */
+  day: string;
+  energy?: EnergyLevel;
+  /** 1 (rough) to 5 (great). Evening only. */
+  mood?: number;
+  /** Morning: one thing that would make today great. */
+  intention?: string;
+  /** Morning: ids of the tasks chosen as today's top priorities. */
+  priorities?: string[];
+  /** Evening: what went well. */
+  wins?: string;
+  /** Evening: one thing to do better tomorrow. */
+  reflection?: string;
+  createdAt: string;
+}
+
+/** When the user wakes and sleeps, and when Candence checks in. Times are "HH:MM". */
+export interface DailyRhythm {
+  wakeTime: string;
+  sleepTime: string;
+  morningCheckinTime: string;
+  eveningReflectionTime: string;
+  morningCheckinEnabled: boolean;
+  eveningReflectionEnabled: boolean;
+  /** IANA time zone, e.g. "Africa/Lagos". Used to send notifications at local time. */
+  timezone: string;
+}
+
 export interface WaitlistSubscriber {
   email: string;
   date: string;
 }
 
-export interface UserState {
+export interface UserState extends DailyRhythm {
   name: string;
   currentEnergy: EnergyLevel;
-  wakeTime: string;
-  sleepTime: string;
   primaryGoals: string[];
   primaryFocus: string;
   onboardingCompleted: boolean;
@@ -99,15 +131,18 @@ export interface UserState {
   goals: Goal[];
   habits: Habit[];
   chatHistory: ChatMessage[];
+  checkins: CheckIn[];
+  tourCompleted: boolean;
   waitlistSubscribers: WaitlistSubscriber[];
 }
 
-export interface UserProfile {
+export interface UserProfile extends Partial<DailyRhythm> {
   fullName?: string;
   email?: string;
   onboardingCompleted: boolean;
   primaryFocus?: string;
   preferredEnergy?: EnergyLevel;
+  tourCompleted?: boolean;
 }
 
 /** Shape returned by /api/plan and by the local fallback planner. */
@@ -129,9 +164,18 @@ export interface AIPlanGoal {
   targetDate?: string;
 }
 
+export interface AIUsage {
+  used: number;
+  limit: number;
+}
+
 export interface AIPlan {
   reply: string;
   goal: AIPlanGoal | null;
   tasks: AIPlanTask[];
   suggestions?: string[];
+  /** Today's AI plan count, when the server's daily limit is active. */
+  usage?: AIUsage;
+  /** True when the daily limit was hit and no AI plan was made. */
+  limitReached?: boolean;
 }

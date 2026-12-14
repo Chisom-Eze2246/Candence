@@ -12,6 +12,32 @@ export const nowTime = (): string =>
 export const makeId = (prefix: string): string =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
 
+/** "HH:MM" to minutes since midnight. */
+export const toMinutes = (hhmm: string): number => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return ((h || 0) * 60 + (m || 0)) % 1440;
+};
+
+/** Minutes since midnight to "HH:MM" (wraps past midnight). */
+export const fromMinutes = (mins: number): string => {
+  const m = ((Math.round(mins) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+
+export const browserTimezone = (): string => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+};
+
+/** Sensible check-in times for a wake and sleep time. */
+export const defaultCheckinTimes = (wakeTime: string, sleepTime: string) => ({
+  morningCheckinTime: fromMinutes(toMinutes(wakeTime) + 30),
+  eveningReflectionTime: fromMinutes(toMinutes(sleepTime) - 90),
+});
+
 /** A brand new, empty workspace. New accounts never get seed or demo data. */
 export const createFreshState = (rawName = 'Friend'): UserState => {
   let name = rawName.trim();
@@ -23,6 +49,13 @@ export const createFreshState = (rawName = 'Friend'): UserState => {
     currentEnergy: 'high',
     wakeTime: '07:00',
     sleepTime: '23:00',
+    morningCheckinTime: '07:30',
+    eveningReflectionTime: '21:30',
+    morningCheckinEnabled: true,
+    eveningReflectionEnabled: true,
+    timezone: browserTimezone(),
+    checkins: [],
+    tourCompleted: false,
     primaryGoals: [],
     primaryFocus: '',
     onboardingCompleted: false,
