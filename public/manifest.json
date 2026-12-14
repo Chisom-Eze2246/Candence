@@ -4,8 +4,8 @@
   "description": "Your AI-powered personal life OS for tasks, circadian energy rhythms, goals, and habits.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f2f0eb",
-  "theme_color": "#421d24",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
   "orientation": "portrait",
   "icons": [
     {

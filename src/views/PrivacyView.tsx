@@ -20,7 +20,7 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
           <Shield className="w-3.5 h-3.5" />
           <span>Data &amp; Privacy</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-light tracking-tight text-ink">Privacy Policy</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Privacy Policy</h1>
         <p className="text-stone text-xs">Last Updated: November 9, 2026 · Effective Date: November 9, 2026</p>
       </div>
 
@@ -57,8 +57,8 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
               Candence AI Coach to receive schedule calibrations, processed via Google Gemini API.
             </li>
             <li>
-              <strong className="text-ink">Waitlist Information:</strong> Your email address and self-selected role if
-              you submit our early access waitlist form.
+              <strong className="text-ink">Earlier Waitlist Information:</strong> If you joined our earlier beta
+              waitlist, the email address and role you submitted.
             </li>
           </ul>
         </section>

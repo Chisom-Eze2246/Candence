@@ -203,7 +203,7 @@ export const PlanView = ({
               </p>
               {task.priority && (
                 <span
-                  className={`text-[10px] uppercase font-semibold px-2 py-0.5 rounded-pill border ${
+                  className={`text-[11px] uppercase font-semibold px-2 py-0.5 rounded-pill border ${
                     PRIORITY_STYLES[task.priority]
                   }`}
                 >
@@ -211,13 +211,13 @@ export const PlanView = ({
                 </span>
               )}
               {isOverdue && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-pill bg-wine text-white flex items-center gap-1">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-pill bg-wine text-white flex items-center gap-1">
                   <CircleAlert className="w-2.5 h-2.5" />
                   <span>Overdue ({task.dueDate})</span>
                 </span>
               )}
               {linkedGoal && (
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-pill bg-lilac text-violet flex items-center gap-1">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-pill bg-lilac text-violet flex items-center gap-1">
                   <Target className="w-2.5 h-2.5" />
                   <span className="truncate max-w-[140px]">{linkedGoal.title}</span>
                 </span>
@@ -226,7 +226,7 @@ export const PlanView = ({
             {task.notes && (
               <p className="text-xs text-stone line-clamp-2 leading-relaxed">{task.notes}</p>
             )}
-            <div className="flex items-center gap-3 text-[11px] text-stone pt-0.5 flex-wrap">
+            <div className="flex items-center gap-3 text-[12px] text-stone pt-0.5 flex-wrap">
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3" />
                 <span>
@@ -239,7 +239,7 @@ export const PlanView = ({
                   <span>{task.dueDate === today ? 'Today' : task.dueDate}</span>
                 </span>
               )}
-              <span className="capitalize text-[10px] bg-parchment px-1.5 py-0.5 rounded border border-mist">
+              <span className="capitalize text-[11px] bg-parchment px-1.5 py-0.5 rounded border border-mist">
                 {task.category}
               </span>
             </div>
@@ -275,7 +275,7 @@ export const PlanView = ({
             <Calendar className="w-3.5 h-3.5" />
             <span>Daily Tasks &amp; Schedule</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-light tracking-tight text-ink mt-1">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink mt-1">
             Personal Action Planner
           </h2>
           <p className="text-stone text-sm mt-1">Turn your goals into daily actionable steps.</p>
@@ -392,11 +392,11 @@ export const PlanView = ({
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-ink">{energyWindow.title}</h3>
-                      <span className="text-[11px] text-stone">{energyWindow.timeRange}</span>
+                      <span className="text-[12px] text-stone">{energyWindow.timeRange}</span>
                     </div>
                   </div>
                   <span
-                    className={`text-[10px] font-medium uppercase px-2 py-0.5 rounded-pill ${energyWindow.badge}`}
+                    className={`text-[11px] font-medium uppercase px-2 py-0.5 rounded-pill ${energyWindow.badge}`}
                   >
                     {energyWindow.energy}
                   </span>
@@ -420,8 +420,9 @@ export const PlanView = ({
       )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-paper rounded-2xl border border-mist shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="w-full max-w-lg bg-paper rounded-t-3xl sm:rounded-3xl shadow-sheet p-6 space-y-4 max-h-[92dvh] overflow-y-auto sheet-in pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
             <h3 className="text-lg font-semibold text-ink">
               {editingTask ? 'Edit Task' : 'Schedule New Task'}
             </h3>

@@ -98,7 +98,7 @@ export const GoalsView = ({
         description: description.trim(),
         category,
         targetDate,
-        color: '#421d24',
+        color: '#007aff',
         status: 'active',
         milestones,
       });
@@ -151,7 +151,7 @@ export const GoalsView = ({
             <Target className="w-3.5 h-3.5" />
             <span>Goal Deconstruction Engine</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-light tracking-tight text-ink mt-1">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink mt-1">
             Goals &amp; Strategic Objectives
           </h2>
           <p className="text-stone text-sm mt-1">
@@ -200,7 +200,7 @@ export const GoalsView = ({
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
-                        className={`text-[10px] font-medium uppercase px-2 py-0.5 rounded-pill border ${categoryStyle}`}
+                        className={`text-[11px] font-medium uppercase px-2 py-0.5 rounded-pill border ${categoryStyle}`}
                       >
                         {goal.category}
                       </span>
@@ -211,7 +211,7 @@ export const GoalsView = ({
                         </span>
                       )}
                       <span
-                        className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-pill ${isCompleted ? 'bg-green-100 text-green-800' : 'bg-parchment text-stone border border-mist'}`}
+                        className={`text-[11px] font-semibold uppercase px-2 py-0.5 rounded-pill ${isCompleted ? 'bg-green-100 text-green-800' : 'bg-parchment text-stone border border-mist'}`}
                       >
                         {isCompleted ? 'Completed' : 'Active'}
                       </span>
@@ -260,7 +260,7 @@ export const GoalsView = ({
 
                 <div className="space-y-2 pt-2 border-t border-mist">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-stone uppercase tracking-wide flex items-center gap-1.5 font-semibold">
+                    <span className="text-[11px] text-stone uppercase tracking-wide flex items-center gap-1.5 font-semibold">
                       <ListTodo className="w-3 h-3 text-wine" />
                       <span>Linked Tasks ({linkedTasks.length})</span>
                     </span>
@@ -288,7 +288,7 @@ export const GoalsView = ({
                             <span className="font-medium truncate">{task.title}</span>
                           </div>
                           {task.dueDate && (
-                            <span className="text-[10px] text-stone shrink-0">{task.dueDate}</span>
+                            <span className="text-[11px] text-stone shrink-0">{task.dueDate}</span>
                           )}
                         </div>
                       ))
@@ -322,7 +322,7 @@ export const GoalsView = ({
 
                 {goal.milestones && goal.milestones.length > 0 && (
                   <div className="space-y-2 pt-2 border-t border-mist">
-                    <span className="text-[10px] text-stone uppercase tracking-wide font-semibold">
+                    <span className="text-[11px] text-stone uppercase tracking-wide font-semibold">
                       Milestones ({goal.milestones.length})
                     </span>
                     <div className="space-y-1.5">
@@ -400,8 +400,9 @@ export const GoalsView = ({
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-paper rounded-2xl border border-mist shadow-xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="w-full max-w-md bg-paper rounded-t-3xl sm:rounded-3xl shadow-sheet p-6 space-y-4 max-h-[92dvh] overflow-y-auto sheet-in pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
             <h3 className="text-lg font-semibold text-ink">
               {editingGoal ? 'Edit Goal' : 'Create New Goal'}
             </h3>

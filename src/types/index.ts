@@ -116,11 +116,6 @@ export interface DailyRhythm {
   timezone: string;
 }
 
-export interface WaitlistSubscriber {
-  email: string;
-  date: string;
-}
-
 export interface UserState extends DailyRhythm {
   name: string;
   currentEnergy: EnergyLevel;
@@ -133,7 +128,6 @@ export interface UserState extends DailyRhythm {
   chatHistory: ChatMessage[];
   checkins: CheckIn[];
   tourCompleted: boolean;
-  waitlistSubscribers: WaitlistSubscriber[];
 }
 
 export interface UserProfile extends Partial<DailyRhythm> {

@@ -6,6 +6,7 @@
 // Server env vars (Vercel): CRON_SECRET, SUPABASE_SERVICE_ROLE_KEY, VITE_VAPID_PUBLIC_KEY,
 // VAPID_PRIVATE_KEY, optional VAPID_SUBJECT and APP_URL.
 
+import { createHash, timingSafeEqual } from 'node:crypto';
 import webpush from 'web-push';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tvggcdlmnomeotvibzki.supabase.co';
@@ -99,10 +100,17 @@ async function rest(path, key, options = {}) {
 
 const inList = (values) => `(${values.map((v) => `"${String(v).replace(/"/g, '')}"`).join(',')})`;
 
+/** Compare secrets in constant time, so response timing reveals nothing about the secret. */
+const sameSecret = (given, expected) => {
+  const a = createHash('sha256').update(given).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
+};
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.authorization || '';
-  if (!secret || auth !== `Bearer ${secret}`) return res.status(401).json({ error: 'Unauthorized' });
+  if (!secret || !sameSecret(auth, `Bearer ${secret}`)) return res.status(401).json({ error: 'Unauthorized' });
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const publicKey = process.env.VITE_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY;

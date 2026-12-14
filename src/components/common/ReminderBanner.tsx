@@ -134,7 +134,7 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderB
           {permission === 'default' && (
             <button
               onClick={enableAlerts}
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-violet hover:underline"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-violet hover:underline"
             >
               <Bell className="w-3.5 h-3.5" />
               <span>Turn on alerts</span>
@@ -153,7 +153,7 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderB
               />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-ink truncate">{r.task.title}</p>
-                <p className="text-[11px] text-stone flex items-center gap-1">
+                <p className="text-[12px] text-stone flex items-center gap-1">
                   <Clock className="w-3 h-3" />
                   <span>
                     {r.task.dueTime} · {describe(r)}
@@ -163,7 +163,7 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderB
               <button
                 onClick={() => onToggleTask(r.task.id)}
                 aria-label={`Mark "${r.task.title}" as done`}
-                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-wine text-white text-[11px] font-medium hover:opacity-90"
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-wine text-white text-[12px] font-medium hover:opacity-90"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Done</span>
@@ -180,7 +180,7 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderB
         </ul>
 
         {hidden > 0 && (
-          <button onClick={onOpenPlanner} className="text-[11px] font-medium text-violet hover:underline">
+          <button onClick={onOpenPlanner} className="text-[12px] font-medium text-violet hover:underline">
             +{hidden} more in your planner
           </button>
         )}

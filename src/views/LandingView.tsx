@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ArrowRight,
   Brain,
@@ -12,14 +12,11 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import type { EnergyLevel, ViewId } from '../types';
 import { MascotAvatar } from '../components/common/MascotAvatar';
 
 interface LandingViewProps {
   onLaunchApp: () => void;
-  onJoinWaitlist: (email: string) => boolean;
-  waitlistCount: number;
   onNavigate?: (view: ViewId) => void;
 }
 
@@ -105,18 +102,8 @@ const VISION: { icon: LucideIcon; title: string; text: string }[] = [
 
 const LEVELS: EnergyLevel[] = ['high', 'medium', 'low'];
 
-export const LandingView = ({ onLaunchApp, onJoinWaitlist, waitlistCount, onNavigate }: LandingViewProps) => {
-  const [email, setEmail] = useState('');
-  const [joined, setJoined] = useState(false);
+export const LandingView = ({ onLaunchApp, onNavigate }: LandingViewProps) => {
   const [energy, setEnergy] = useState<EnergyLevel>('high');
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (email && email.includes('@') && onJoinWaitlist(email)) {
-      setJoined(true);
-      confetti({ particleCount: 80, spread: 70, origin: { y: 0.7 } });
-    }
-  };
 
   const preview = ENERGY_PREVIEW[energy];
 
@@ -129,7 +116,7 @@ export const LandingView = ({ onLaunchApp, onJoinWaitlist, waitlistCount, onNavi
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-pill bg-wine text-white text-xs font-medium">
               <span>Candence 2.0 · Life Operating System</span>
             </div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-ink leading-[1.05]">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-ink leading-[1.05]">
               Turn scattered goals into <span className="text-wine">one clear daily plan.</span>
             </h1>
             <p className="text-stone text-lg leading-relaxed max-w-lg">
@@ -137,61 +124,15 @@ export const LandingView = ({ onLaunchApp, onJoinWaitlist, waitlistCount, onNavi
               students, founders, and everyday people without the overwhelm.
             </p>
 
-            {joined ? (
-              <div className="p-5 bg-paper rounded-2xl border border-mist space-y-3">
-                <div className="flex items-center gap-2 text-wine font-medium text-sm">
-                  <CircleCheck className="w-5 h-5" />
-                  <span>You're on the priority waitlist!</span>
-                </div>
-                <p className="text-stone text-sm">Check your inbox for your onboarding invite.</p>
-                <button
-                  onClick={onLaunchApp}
-                  className="inline-flex items-center gap-2 text-sm font-medium text-violet hover:underline"
-                >
-                  <span>Launch interactive demo</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-3">
-                <div className="flex flex-col sm:flex-row gap-2 max-w-md">
-                  <input
-                    type="email"
-                    id="waitlist-email"
-                    aria-label="Email address for early access waitlist"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="your@email.com"
-                    required
-                    className="flex-1 px-4 py-3 rounded-2xl bg-paper border border-mist text-sm text-ink focus:outline-none focus:border-wine transition-colors"
-                  />
-                  <button
-                    type="submit"
-                    aria-label="Submit waitlist application"
-                    className="px-6 py-3 rounded-2xl font-medium text-sm text-white bg-wine hover:opacity-90 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
-                  >
-                    <span>Get Early Access</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="flex items-center gap-2 text-stone text-xs">
-                  <Users className="w-3.5 h-3.5" />
-                  <span>
-                    {waitlistCount > 0 ? `${waitlistCount} applicants on the waitlist` : 'Priority early access'}
-                    {' · Zero spam'}
-                  </span>
-                </div>
-              </form>
-            )}
-
-            <div>
+            <div className="space-y-3">
               <button
                 onClick={onLaunchApp}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-lilac text-ink text-sm font-medium border border-ink hover:opacity-85 transition-all"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-medium text-sm text-white bg-wine hover:opacity-90 transition-all"
               >
-                <Zap className="w-4 h-4" />
-                <span>Try Interactive Demo</span>
+                <span>Get Started</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
+              <p className="text-stone text-xs">Create your account and plan your first day in minutes.</p>
             </div>
           </div>
 
@@ -216,7 +157,7 @@ export const LandingView = ({ onLaunchApp, onJoinWaitlist, waitlistCount, onNavi
                 ].map((stat) => (
                   <div key={stat.label} className="text-center">
                     <div className={`text-base font-semibold ${stat.color}`}>{stat.value}</div>
-                    <div className="text-[10px] text-stone">{stat.label}</div>
+                    <div className="text-[11px] text-stone">{stat.label}</div>
                   </div>
                 ))}
               </div>
@@ -228,7 +169,7 @@ export const LandingView = ({ onLaunchApp, onJoinWaitlist, waitlistCount, onNavi
       {/* Features */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-mist">
         <div className="text-center mb-14">
-          <h2 className="text-3xl sm:text-4xl font-light tracking-tight text-ink">Built for ambitious doers</h2>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Built for ambitious doers</h2>
           <p className="text-stone mt-3">One system instead of five disjointed apps.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -247,7 +188,7 @@ export const LandingView = ({ onLaunchApp, onJoinWaitlist, waitlistCount, onNavi
       {/* Vision */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-mist">
         <div className="text-center mb-14">
-          <h2 className="text-3xl sm:text-4xl font-light tracking-tight text-ink">The vision behind Candence</h2>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">The vision behind Candence</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {VISION.map(({ icon: Icon, title, text }) => (
@@ -266,7 +207,7 @@ export const LandingView = ({ onLaunchApp, onJoinWaitlist, waitlistCount, onNavi
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-mist">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
           <div className="space-y-6">
-            <h2 className="text-3xl sm:text-4xl font-light tracking-tight text-ink">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
               Candence adapts to your energy.
             </h2>
             <p className="text-stone leading-relaxed">
@@ -314,7 +255,7 @@ export const LandingView = ({ onLaunchApp, onJoinWaitlist, waitlistCount, onNavi
       {/* CTA */}
       <section className="bg-lagoon py-20 mt-4">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <h2 className="text-3xl sm:text-4xl font-light tracking-tight text-white">
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
             Ready to run your life like a system?
           </h2>
           <p className="text-white/70 max-w-lg mx-auto">

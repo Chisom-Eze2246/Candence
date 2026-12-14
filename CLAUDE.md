@@ -47,9 +47,10 @@ src/services/aiCoach.ts     /api/plan client, fallback planner, coach chat text
 src/services/rhythm.ts      circadian windows from wake/sleep times, which check-in is due
 src/services/push.ts        service worker registration, push subscribe/unsubscribe
 src/components/common/      Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
-                            AuthModal, WaitlistModal, AIPlanModal, OnboardingModal (4 steps incl. daily
+                            AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
-                            DailyRhythmModal (Navbar bell / mobile menu), RhythmFields
+                            DailyRhythmModal (Navbar bell / mobile menu), RhythmFields,
+                            FeedbackModal (Navbar speech-bubble / "Send feedback" in mobile menu)
 src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
 ```
 Data flow: App holds one `UserState`, saved to localStorage on every change. Tasks, goals,
@@ -59,12 +60,14 @@ Daily rhythm (wake/sleep, check-in times, timezone, tour_completed) lives on `pr
 check-ins and evening reflections go in `checkins` (one per user, kind and day). The check-in modal
 opens when due while the app is open, or from `?checkin=morning|evening` (notification tap).
 Missing rhythm columns make `saveProfile` fall back to the base columns.
+Feedback reports go to the `feedback` table (insert-only for the signed-in user, 10 per hour by
+trigger; read them in the Supabase dashboard). Each build records its commit as VITE_APP_VERSION.
 
 ## Commands (run from the project root)
 - Install: `npm install`
 - Dev: `npm run dev`
 - Type check: `npm run typecheck` (must be 0 errors)
-- Build: `npm run build` (type check + vite build into dist/). CSS should be about 26 KB; a ~4 KB
+- Build: `npm run build` (type check + vite build into dist/). CSS should be about 30 KB; a ~4 KB
   CSS file means Tailwind did not scan src/ (config paths are pinned to avoid this).
 - Tests: none yet.
 - Deploy: Vercel builds from GitHub (framework preset Vite, output `dist`).
@@ -73,12 +76,21 @@ Missing rhythm columns make `saveProfile` fall back to the base columns.
 - No finance or skill-tracking features, and no finance wording in copy.
 - No em dashes in user-facing copy.
 - New accounts start empty: no seed or demo data.
+- No waitlist: it was removed on 2026-12-14. The `waitlist` table in Supabase only holds past signups.
 - AI plans are review-before-saving: nothing is written until the user clicks "Add to my plan".
 - The Gemini key stays server-side only.
 - Never commit `.env`, tokens or keys. Never paste secrets into chat.
-- Design: Superhuman-style editorial light theme. Tokens in `tailwind.config.js`: parchment
-  #f2f0eb, paper #fff, ink #292827, stone #666, wine #421d24, violet #714cb6, lilac #d4c7ff,
-  lagoon #0c4243, mist #e3e3e2. Font Inter. Mascot image used for logo, avatar and widget.
+- Design: Apple-style (iOS/macOS Human Interface Guidelines), light and dark mode following the
+  system setting (no in-app theme switch). Token names in `tailwind.config.js` are kept from the
+  old theme but now point to CSS variables in `src/index.css`: parchment = grouped background,
+  paper = card, ink = label, stone = secondary label, mist = fill (border-mist = separator),
+  wine = system blue accent (text-wine uses a darker blue for contrast), violet = indigo,
+  lilac = blue tint, lagoon = dark band. System font stack (no web fonts). Type scale follows
+  iOS text styles (text-xs 13, sm 15, base 17 ...; nothing under 11px). Every text pair must
+  reach 4.5:1 in both modes; recheck when changing colors. Frosted `.glass` only for navigation
+  and controls, never behind body text. Modals are bottom sheets on phones (`sheet-in`,
+  `sheet-grabber`). Overlays use bg-black/40, never bg-ink (ink turns white in dark mode).
+  Mascot image used for logo, avatar and widget.
 - Dates: use `todayISO()` / `toLocalISODate()` from storage.ts (local time), never
   `toISOString().split('T')[0]` (UTC, wrong day near midnight).
 - Schema changes go in `supabase_schema.sql` and must be applied in Supabase before deploying code

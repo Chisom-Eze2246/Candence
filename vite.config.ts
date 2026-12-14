@@ -9,4 +9,10 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 export default defineConfig({
   root,
   plugins: [react()],
+  define: {
+    // Which build a feedback report came from (the Vercel commit, or "dev" locally).
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(
+      (process.env.VERCEL_GIT_COMMIT_SHA || 'dev').slice(0, 7),
+    ),
+  },
 });

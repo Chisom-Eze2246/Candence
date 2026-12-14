@@ -67,7 +67,7 @@ export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-semibold text-base text-ink">Candence AI Coach</h2>
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-pill bg-lilac text-violet border border-violet/20">
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-pill bg-lilac text-violet border border-violet/20">
                 AI ACTIVE
               </span>
             </div>
@@ -106,7 +106,7 @@ export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
                   <p className="whitespace-pre-line">{message.text}</p>
                 </div>
                 <div
-                  className={`flex items-center gap-2 text-[10px] text-stone ${isAssistant ? 'justify-start' : 'justify-end'}`}
+                  className={`flex items-center gap-2 text-[11px] text-stone ${isAssistant ? 'justify-start' : 'justify-end'}`}
                 >
                   <span>{message.timestamp}</span>
                 </div>
@@ -116,7 +116,7 @@ export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
                       <button
                         key={index}
                         onClick={() => handleSend(suggestion)}
-                        className="px-2.5 py-1 rounded-lg bg-parchment border border-mist hover:border-violet text-[11px] text-stone hover:text-violet transition-all text-left"
+                        className="px-2.5 py-1 rounded-lg bg-parchment border border-mist hover:border-violet text-[12px] text-stone hover:text-violet transition-all text-left"
                       >
                         {suggestion}
                       </button>

@@ -106,7 +106,7 @@ export const GuidedTour = ({ isOpen, steps, onFinish }: GuidedTourProps) => {
   return (
     <div className="fixed inset-0 z-[60]" aria-live="polite">
       {/* Blocks clicks on the app while the tour is open. */}
-      <div className={`absolute inset-0 ${rect ? '' : 'bg-ink/55'}`} onClick={() => undefined} />
+      <div className={`absolute inset-0 ${rect ? '' : 'bg-black/40'}`} onClick={() => undefined} />
       {rect && (
         <div
           className="absolute rounded-2xl ring-2 ring-lilac transition-all duration-300 pointer-events-none"
@@ -115,7 +115,7 @@ export const GuidedTour = ({ isOpen, steps, onFinish }: GuidedTourProps) => {
             left: rect.left - PAD,
             width: rect.width + PAD * 2,
             height: rect.height + PAD * 2,
-            boxShadow: '0 0 0 9999px rgba(41, 40, 39, 0.55)',
+            boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.5)',
           }}
         />
       )}
@@ -128,7 +128,7 @@ export const GuidedTour = ({ isOpen, steps, onFinish }: GuidedTourProps) => {
         style={cardStyle}
       >
         <div className="flex items-start justify-between gap-3">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-wine">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-wine">
             {index + 1} of {steps.length}
           </span>
           <button

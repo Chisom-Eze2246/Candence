@@ -26,7 +26,6 @@ import {
   fetchTasks,
   getCurrentUser,
   habitCheckinsSyncEnabled,
-  joinWaitlist,
   onAuthChange,
   saveProfile,
   signOut,
@@ -41,7 +40,6 @@ import { dueCheckin, skipCheckinToday } from './services/rhythm';
 import { disablePush, syncPushForUser } from './services/push';
 import { Navbar } from './components/common/Navbar';
 import { FloatingCoachWidget } from './components/common/FloatingCoachWidget';
-import { WaitlistModal } from './components/common/WaitlistModal';
 import { AuthModal } from './components/common/AuthModal';
 import { AIPlanModal } from './components/common/AIPlanModal';
 import { OnboardingModal, type OnboardingResult } from './components/common/OnboardingModal';
@@ -50,6 +48,7 @@ import { ReminderBanner } from './components/common/ReminderBanner';
 import { CheckInModal, type CheckInSaveExtras } from './components/common/CheckInModal';
 import { DailyRhythmModal } from './components/common/DailyRhythmModal';
 import { GuidedTour, buildTourSteps } from './components/common/GuidedTour';
+import { FeedbackModal } from './components/common/FeedbackModal';
 import { LandingView } from './views/LandingView';
 
 const DashboardView = lazy(() => import('./views/DashboardView').then((m) => ({ default: m.DashboardView })));
@@ -111,13 +110,13 @@ export const App = () => {
   const [user, setUser] = useState<User | null>(null);
   const [state, setState] = useState<UserState>(() => loadState(null, null));
   const [view, setView] = useState<ViewId>('landing');
-  const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [aiPlannerOpen, setAiPlannerOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [checkInKind, setCheckInKind] = useState<CheckInKind | null>(null);
   const [rhythmOpen, setRhythmOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   /** Check-in requested by a notification tap, opened once the workspace has loaded. */
   const pendingCheckin = useRef<CheckInKind | null>(takeCheckinParam());
   const [cloudLoaded, setCloudLoaded] = useState(false);
@@ -466,15 +465,6 @@ export const App = () => {
 
   const setEnergy = (energy: EnergyLevel) => setState((s) => ({ ...s, currentEnergy: energy }));
 
-  const handleJoinWaitlist = (email: string, role?: string) => {
-    setState((s) => ({
-      ...s,
-      waitlistSubscribers: [...s.waitlistSubscribers, { email, date: todayISO() }],
-    }));
-    joinWaitlist(email, role);
-    return true;
-  };
-
   /* ---------------- Onboarding ---------------- */
 
   const completeOnboarding = async (result: OnboardingResult) => {
@@ -545,11 +535,11 @@ export const App = () => {
         onNavigate={navigate}
         currentEnergy={state.currentEnergy}
         onEnergyChange={setEnergy}
-        onOpenWaitlist={() => setWaitlistOpen(true)}
         currentUser={user}
         onOpenAuth={() => setAuthOpen(true)}
         onSignOut={handleSignOut}
         onOpenRhythm={() => setRhythmOpen(true)}
+        onOpenFeedback={() => setFeedbackOpen(true)}
       />
 
       <main className="flex-1 pb-24 sm:pb-0">
@@ -570,8 +560,6 @@ export const App = () => {
           {view === 'landing' && (
             <LandingView
               onLaunchApp={() => navigate('dashboard')}
-              onJoinWaitlist={handleJoinWaitlist}
-              waitlistCount={state.waitlistSubscribers.length}
               onNavigate={navigate}
             />
           )}
@@ -630,7 +618,6 @@ export const App = () => {
         raised={inWorkspace}
       />
       {inWorkspace && <MobileBottomNav currentView={view} onNavigate={navigate} />}
-      <WaitlistModal isOpen={waitlistOpen} onClose={() => setWaitlistOpen(false)} onJoin={handleJoinWaitlist} />
       <AuthModal
         isOpen={authOpen}
         onClose={() => setAuthOpen(false)}
@@ -670,6 +657,13 @@ export const App = () => {
         onClose={() => setRhythmOpen(false)}
         onSave={saveRhythm}
         onReplayTour={replayTour}
+      />
+      <FeedbackModal
+        isOpen={feedbackOpen}
+        userId={user?.id}
+        email={user?.email}
+        page={view}
+        onClose={() => setFeedbackOpen(false)}
       />
       <GuidedTour
         isOpen={tourOpen}

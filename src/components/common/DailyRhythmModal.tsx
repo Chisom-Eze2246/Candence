@@ -34,13 +34,14 @@ export const DailyRhythmModal = ({ isOpen, state, userId, onClose, onSave, onRep
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="rhythm-title"
-        className="relative w-full sm:max-w-lg bg-paper rounded-t-2xl sm:rounded-2xl border border-mist shadow-xl p-6 sm:p-7 space-y-5 max-h-[92vh] overflow-y-auto"
+        className="relative w-full sm:max-w-lg bg-paper rounded-t-3xl sm:rounded-3xl shadow-sheet p-6 sm:p-7 space-y-5 max-h-[92dvh] overflow-y-auto sheet-in pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6"
       >
+        <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
         <button
           onClick={onClose}
           aria-label="Close daily rhythm settings"

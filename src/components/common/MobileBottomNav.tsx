@@ -18,7 +18,7 @@ const ITEMS: { id: ViewId; label: string; icon: LucideIcon }[] = [
 export const MobileBottomNav = ({ currentView, onNavigate }: MobileBottomNavProps) => (
   <nav
     aria-label="Main"
-    className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-paper/95 backdrop-blur-sm border-t border-mist pb-[env(safe-area-inset-bottom)]"
+    className="sm:hidden fixed z-40 left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+8px)] w-[min(94vw,400px)] glass rounded-[28px] border border-mist/60 shadow-[0_8px_30px_rgba(0,0,0,0.12)] p-1"
   >
     <ul className="grid grid-cols-5">
       {ITEMS.map(({ id, label, icon: Icon }) => {
@@ -29,17 +29,11 @@ export const MobileBottomNav = ({ currentView, onNavigate }: MobileBottomNavProp
               data-tour={`nav-${id}`}
               onClick={() => onNavigate(id)}
               aria-current={active ? 'page' : undefined}
-              className={`w-full flex flex-col items-center gap-1 pt-2.5 pb-2 text-[10px] font-medium transition-colors ${
-                active ? 'text-wine' : 'text-stone hover:text-ink'
+              className={`w-full min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-[22px] text-[11px] font-medium transition-colors ${
+                active ? 'text-wine bg-mist/70' : 'text-stone hover:text-ink'
               }`}
             >
-              <span
-                className={`flex items-center justify-center w-10 h-7 rounded-pill transition-colors ${
-                  active ? 'bg-wine/10' : ''
-                }`}
-              >
-                <Icon className="w-[18px] h-[18px]" />
-              </span>
+              <Icon className="w-[22px] h-[22px]" strokeWidth={active ? 2.25 : 1.75} />
               <span>{label}</span>
             </button>
           </li>
