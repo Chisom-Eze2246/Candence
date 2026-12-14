@@ -76,7 +76,6 @@ export const createFreshState = (rawName = 'Friend'): UserState => {
         ],
       },
     ],
-    waitlistSubscribers: [],
   };
 };
 

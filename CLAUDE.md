@@ -47,7 +47,7 @@ src/services/aiCoach.ts     /api/plan client, fallback planner, coach chat text
 src/services/rhythm.ts      circadian windows from wake/sleep times, which check-in is due
 src/services/push.ts        service worker registration, push subscribe/unsubscribe
 src/components/common/      Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
-                            AuthModal, WaitlistModal, AIPlanModal, OnboardingModal (4 steps incl. daily
+                            AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
                             DailyRhythmModal (Navbar bell / mobile menu), RhythmFields
 src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
@@ -73,6 +73,7 @@ Missing rhythm columns make `saveProfile` fall back to the base columns.
 - No finance or skill-tracking features, and no finance wording in copy.
 - No em dashes in user-facing copy.
 - New accounts start empty: no seed or demo data.
+- No waitlist: it was removed on 2026-12-14. The `waitlist` table in Supabase only holds past signups.
 - AI plans are review-before-saving: nothing is written until the user clicks "Add to my plan".
 - The Gemini key stays server-side only.
 - Never commit `.env`, tokens or keys. Never paste secrets into chat.

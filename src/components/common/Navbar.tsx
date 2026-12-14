@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ArrowRight,
   Bell,
   Calendar,
   CircleCheck,
@@ -24,7 +23,6 @@ interface NavbarProps {
   onNavigate: (view: ViewId) => void;
   currentEnergy: EnergyLevel;
   onEnergyChange: (energy: EnergyLevel) => void;
-  onOpenWaitlist: () => void;
   currentUser: User | null;
   onOpenAuth: () => void;
   onSignOut: () => void;
@@ -53,7 +51,6 @@ export const Navbar = ({
   onNavigate,
   currentEnergy,
   onEnergyChange,
-  onOpenWaitlist,
   currentUser,
   onOpenAuth,
   onSignOut,
@@ -174,14 +171,6 @@ export const Navbar = ({
               <span className="hidden sm:inline">Sign In</span>
             </button>
           )}
-
-          <button
-            onClick={onOpenWaitlist}
-            className={`${currentUser ? 'hidden sm:inline-flex' : 'inline-flex'} items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium text-white bg-wine hover:opacity-90 transition-all whitespace-nowrap`}
-          >
-            <span>Join Beta</span>
-            <ArrowRight className="w-3 h-3" />
-          </button>
 
           <button
             data-tour="menu"

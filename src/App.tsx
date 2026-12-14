@@ -26,7 +26,6 @@ import {
   fetchTasks,
   getCurrentUser,
   habitCheckinsSyncEnabled,
-  joinWaitlist,
   onAuthChange,
   saveProfile,
   signOut,
@@ -41,7 +40,6 @@ import { dueCheckin, skipCheckinToday } from './services/rhythm';
 import { disablePush, syncPushForUser } from './services/push';
 import { Navbar } from './components/common/Navbar';
 import { FloatingCoachWidget } from './components/common/FloatingCoachWidget';
-import { WaitlistModal } from './components/common/WaitlistModal';
 import { AuthModal } from './components/common/AuthModal';
 import { AIPlanModal } from './components/common/AIPlanModal';
 import { OnboardingModal, type OnboardingResult } from './components/common/OnboardingModal';
@@ -111,7 +109,6 @@ export const App = () => {
   const [user, setUser] = useState<User | null>(null);
   const [state, setState] = useState<UserState>(() => loadState(null, null));
   const [view, setView] = useState<ViewId>('landing');
-  const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [aiPlannerOpen, setAiPlannerOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
@@ -466,15 +463,6 @@ export const App = () => {
 
   const setEnergy = (energy: EnergyLevel) => setState((s) => ({ ...s, currentEnergy: energy }));
 
-  const handleJoinWaitlist = (email: string, role?: string) => {
-    setState((s) => ({
-      ...s,
-      waitlistSubscribers: [...s.waitlistSubscribers, { email, date: todayISO() }],
-    }));
-    joinWaitlist(email, role);
-    return true;
-  };
-
   /* ---------------- Onboarding ---------------- */
 
   const completeOnboarding = async (result: OnboardingResult) => {
@@ -545,7 +533,6 @@ export const App = () => {
         onNavigate={navigate}
         currentEnergy={state.currentEnergy}
         onEnergyChange={setEnergy}
-        onOpenWaitlist={() => setWaitlistOpen(true)}
         currentUser={user}
         onOpenAuth={() => setAuthOpen(true)}
         onSignOut={handleSignOut}
@@ -570,8 +557,6 @@ export const App = () => {
           {view === 'landing' && (
             <LandingView
               onLaunchApp={() => navigate('dashboard')}
-              onJoinWaitlist={handleJoinWaitlist}
-              waitlistCount={state.waitlistSubscribers.length}
               onNavigate={navigate}
             />
           )}
@@ -630,7 +615,6 @@ export const App = () => {
         raised={inWorkspace}
       />
       {inWorkspace && <MobileBottomNav currentView={view} onNavigate={navigate} />}
-      <WaitlistModal isOpen={waitlistOpen} onClose={() => setWaitlistOpen(false)} onJoin={handleJoinWaitlist} />
       <AuthModal
         isOpen={authOpen}
         onClose={() => setAuthOpen(false)}

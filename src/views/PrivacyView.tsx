@@ -57,8 +57,8 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
               Candence AI Coach to receive schedule calibrations, processed via Google Gemini API.
             </li>
             <li>
-              <strong className="text-ink">Waitlist Information:</strong> Your email address and self-selected role if
-              you submit our early access waitlist form.
+              <strong className="text-ink">Earlier Waitlist Information:</strong> If you joined our earlier beta
+              waitlist, the email address and role you submitted.
             </li>
           </ul>
         </section>

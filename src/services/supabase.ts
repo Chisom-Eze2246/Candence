@@ -92,28 +92,6 @@ const goalToRow = (g: Goal, userId: string): Row => ({
 });
 
 /* ------------------------------------------------------------------ */
-/* Waitlist                                                            */
-/* ------------------------------------------------------------------ */
-
-export const joinWaitlist = async (
-  email: string,
-  role = 'Founder / Entrepreneur',
-): Promise<boolean> => {
-  if (!supabase) return false;
-  try {
-    const { error } = await supabase.from('waitlist').insert([{ email, role }]);
-    if (error) {
-      console.warn('Supabase waitlist insert error:', error.message);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.warn('Supabase request failed:', err);
-    return false;
-  }
-};
-
-/* ------------------------------------------------------------------ */
 /* Tasks                                                               */
 /* ------------------------------------------------------------------ */
 
