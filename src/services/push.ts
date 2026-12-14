@@ -84,6 +84,30 @@ export const enablePush = async (userId: string): Promise<EnableResult> => {
   }
 };
 
+/**
+ * Make sure this device's notifications belong to the signed-in account. A browser keeps its
+ * subscription across sign-outs, so after switching accounts it may still be saved under the
+ * previous one (which this user can't overwrite). In that case get a fresh subscription.
+ * Runs silently: it never asks for permission.
+ */
+export const syncPushForUser = async (userId: string): Promise<void> => {
+  if (getPushSupport() !== 'supported' || !VAPID_PUBLIC_KEY || Notification.permission !== 'granted') return;
+  try {
+    const reg = await registration();
+    const existing = await reg?.pushManager.getSubscription();
+    if (!reg || !existing) return;
+    if (await savePushSubscription(existing.toJSON(), userId)) return;
+    await existing.unsubscribe().catch(() => undefined);
+    const fresh = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+    });
+    await savePushSubscription(fresh.toJSON(), userId);
+  } catch (err) {
+    console.warn('Could not refresh notifications for this account:', err);
+  }
+};
+
 export const disablePush = async (userId: string): Promise<void> => {
   const reg = await registration();
   const sub = await reg?.pushManager.getSubscription();

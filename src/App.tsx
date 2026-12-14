@@ -38,6 +38,7 @@ import {
 import { generateCoachResponse } from './services/aiCoach';
 import { browserTimezone, loadState, makeId, nowTime, saveState, toLocalISODate, todayISO } from './services/storage';
 import { dueCheckin, skipCheckinToday } from './services/rhythm';
+import { disablePush, syncPushForUser } from './services/push';
 import { Navbar } from './components/common/Navbar';
 import { FloatingCoachWidget } from './components/common/FloatingCoachWidget';
 import { WaitlistModal } from './components/common/WaitlistModal';
@@ -155,6 +156,7 @@ export const App = () => {
       });
       if (!onboarded) setOnboardingOpen(true);
       setCloudLoaded(true);
+      syncPushForUser(u.id);
     } catch (err) {
       console.error('Error loading cloud user data:', err);
     }
@@ -522,6 +524,8 @@ export const App = () => {
   };
 
   const handleSignOut = async () => {
+    // Stop this device getting the old account's notifications (needs the session, so first).
+    if (user?.id) await disablePush(user.id).catch(() => undefined);
     await signOut();
     setOnboardingOpen(false);
     setCheckInKind(null);

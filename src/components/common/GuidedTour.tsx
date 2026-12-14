@@ -187,17 +187,17 @@ export const buildTourSteps = (name: string, morningTime: string, morningOn: boo
     body: 'Type a goal or describe your day. Candence proposes tasks, and nothing is saved until you approve them.',
   },
   {
-    targets: ['nav-plan'],
+    targets: ['nav-plan', 'menu'],
     title: 'Your Planner',
     body: 'Every task by day, plus Circadian Windows that sort your work by the energy it needs.',
   },
   {
-    targets: ['nav-goals'],
+    targets: ['nav-goals', 'menu'],
     title: 'Goals',
     body: 'Break big goals into steps. The progress bar fills as you finish the tasks linked to it.',
   },
   {
-    targets: ['nav-habits'],
+    targets: ['nav-habits', 'menu'],
     title: 'Habits',
     body: 'Check in each day and watch your streaks grow.',
   },
