@@ -20,7 +20,7 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
           <Shield className="w-3.5 h-3.5" />
           <span>Data &amp; Privacy</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-light tracking-tight text-ink">Privacy Policy</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Privacy Policy</h1>
         <p className="text-stone text-xs">Last Updated: November 9, 2026 · Effective Date: November 9, 2026</p>
       </div>
 

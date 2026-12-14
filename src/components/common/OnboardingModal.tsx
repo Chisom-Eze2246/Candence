@@ -131,7 +131,7 @@ export const OnboardingModal = ({
               description: plan.goal.description || '',
               category: plan.goal.category || 'career',
               targetDate: plan.goal.targetDate || '',
-              color: '#421d24',
+              color: '#007aff',
               status: 'active',
               milestones: [],
             }
@@ -159,13 +159,14 @@ export const OnboardingModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative w-full max-w-xl bg-paper rounded-2xl border border-mist shadow-xl p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
+      <div className="relative w-full max-w-xl bg-paper rounded-t-3xl sm:rounded-3xl shadow-sheet p-6 sm:p-8 space-y-6 max-h-[92dvh] overflow-y-auto sheet-in pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <MascotAvatar size="sm" />
             <div>
-              <span className="block whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-wine">
+              <span className="block whitespace-nowrap text-[12px] font-semibold uppercase tracking-wider text-wine">
                 Welcome Setup · Step {step} of 4
               </span>
               <h2 className="text-lg sm:text-xl font-semibold text-ink leading-tight">
@@ -247,7 +248,7 @@ export const OnboardingModal = ({
                     }`}
                   >
                     <div className="text-xs font-semibold text-ink">{option.label}</div>
-                    <div className="text-[11px] text-stone">{option.desc}</div>
+                    <div className="text-[12px] text-stone">{option.desc}</div>
                   </button>
                 ))}
               </div>
@@ -321,7 +322,7 @@ export const OnboardingModal = ({
               />
             </div>
             <div className="space-y-1.5">
-              <span className="text-[11px] text-stone uppercase tracking-wide">Or tap an example:</span>
+              <span className="text-[12px] text-stone uppercase tracking-wide">Or tap an example:</span>
               <div className="flex flex-wrap gap-2">
                 {EXAMPLES.map((example) => (
                   <button
@@ -421,7 +422,7 @@ export const OnboardingModal = ({
                 <span className="text-xs font-semibold text-ink">
                   Tasks to Add ({selected.length}/{plan.tasks.length})
                 </span>
-                <span className="text-[11px] text-stone">Tap any task to include or skip</span>
+                <span className="text-[12px] text-stone">Tap any task to include or skip</span>
               </div>
               <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
                 {plan.tasks.map((task, i) => {
@@ -448,7 +449,7 @@ export const OnboardingModal = ({
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-3 text-[10px] text-stone">
+                        <div className="flex items-center gap-3 text-[11px] text-stone">
                           <span className="flex items-center gap-1">
                             <Clock className="w-2.5 h-2.5" />
                             <span>{task.dueTime || '10:00'}</span>

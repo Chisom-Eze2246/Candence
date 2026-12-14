@@ -21,11 +21,13 @@ const Toggle = ({ on, onClick, label }: { on: boolean; onClick: () => void; labe
     aria-checked={on}
     aria-label={label}
     onClick={onClick}
-    className={`relative shrink-0 w-10 h-6 rounded-full transition-colors ${on ? 'bg-wine' : 'bg-mist'}`}
+    className={`relative shrink-0 w-[51px] h-[31px] rounded-full transition-colors duration-200 ${
+      on ? 'bg-[#34c759] dark:bg-[#30d158]' : 'bg-mist'
+    }`}
   >
     <span
-      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-paper shadow transition-transform ${
-        on ? 'translate-x-4' : ''
+      className={`absolute top-0.5 left-0.5 w-[27px] h-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.16)] transition-transform duration-200 ease-sheet ${
+        on ? 'translate-x-5' : ''
       }`}
     />
   </button>
@@ -79,14 +81,14 @@ export const NotificationSetup = ({ userId }: { userId?: string }) => {
               type="button"
               onClick={turnOff}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-stone hover:text-ink"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-stone hover:text-ink"
             >
               <BellOff className="w-3.5 h-3.5" /> Turn off
             </button>
           </div>
         ) : (
           <>
-            <p className="text-[11px] text-stone">
+            <p className="text-[12px] text-stone">
               Get your morning check-in and evening reflection on this device, even when Candence is closed.
             </p>
             <button
@@ -102,7 +104,7 @@ export const NotificationSetup = ({ userId }: { userId?: string }) => {
         ))}
 
       {support === 'ios-needs-install' && (
-        <div className="text-[11px] text-stone space-y-1.5">
+        <div className="text-[12px] text-stone space-y-1.5">
           <p>On iPhone and iPad, notifications work once Candence is on your Home Screen (iOS 16.4 or later):</p>
           <ol className="list-decimal pl-4 space-y-0.5">
             <li className="flex-wrap">
@@ -115,16 +117,16 @@ export const NotificationSetup = ({ userId }: { userId?: string }) => {
       )}
 
       {support === 'unsupported' && (
-        <p className="text-[11px] text-stone">
+        <p className="text-[12px] text-stone">
           This browser can't show notifications. Use Chrome on Android, or add Candence to your iPhone Home Screen.
         </p>
       )}
 
       {support === 'not-configured' && (
-        <p className="text-[11px] text-stone">Phone notifications are coming soon. Check-ins will still appear when you open Candence.</p>
+        <p className="text-[12px] text-stone">Phone notifications are coming soon. Check-ins will still appear when you open Candence.</p>
       )}
 
-      {message && <p className="text-[11px] text-wine">{message}</p>}
+      {message && <p className="text-[12px] text-wine">{message}</p>}
     </div>
   );
 };
@@ -167,7 +169,7 @@ export const RhythmFields = ({ value, onChange, userId }: RhythmFieldsProps) => 
           <Sun className="w-4 h-4 text-wine shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="text-xs font-semibold text-ink">Morning check-in</div>
-            <div className="text-[11px] text-stone">Set your energy and top 3 priorities.</div>
+            <div className="text-[12px] text-stone">Set your energy and top 3 priorities.</div>
           </div>
           <input
             type="time"
@@ -175,7 +177,7 @@ export const RhythmFields = ({ value, onChange, userId }: RhythmFieldsProps) => 
             value={value.morningCheckinTime}
             disabled={!value.morningCheckinEnabled}
             onChange={(e) => e.target.value && set({ morningCheckinTime: e.target.value })}
-            className="w-[6.5rem] px-2 py-1.5 rounded-lg bg-parchment border border-mist text-xs text-ink disabled:opacity-40"
+            className="w-[8rem] shrink-0 px-2 py-1.5 rounded-lg bg-parchment border border-mist text-xs text-ink disabled:opacity-40"
           />
           <Toggle
             on={value.morningCheckinEnabled}
@@ -187,7 +189,7 @@ export const RhythmFields = ({ value, onChange, userId }: RhythmFieldsProps) => 
           <Moon className="w-4 h-4 text-violet shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="text-xs font-semibold text-ink">Evening reflection</div>
-            <div className="text-[11px] text-stone">Review your day and set up tomorrow.</div>
+            <div className="text-[12px] text-stone">Review your day and set up tomorrow.</div>
           </div>
           <input
             type="time"
@@ -195,7 +197,7 @@ export const RhythmFields = ({ value, onChange, userId }: RhythmFieldsProps) => 
             value={value.eveningReflectionTime}
             disabled={!value.eveningReflectionEnabled}
             onChange={(e) => e.target.value && set({ eveningReflectionTime: e.target.value })}
-            className="w-[6.5rem] px-2 py-1.5 rounded-lg bg-parchment border border-mist text-xs text-ink disabled:opacity-40"
+            className="w-[8rem] shrink-0 px-2 py-1.5 rounded-lg bg-parchment border border-mist text-xs text-ink disabled:opacity-40"
           />
           <Toggle
             on={value.eveningReflectionEnabled}

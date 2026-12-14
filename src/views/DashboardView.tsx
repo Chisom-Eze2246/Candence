@@ -107,7 +107,7 @@ export const DashboardView = ({
           <div className="md:col-span-8 flex items-start gap-4">
             <MascotAvatar size="md" glow={false} showStatus={false} />
             <div className="space-y-2 min-w-0">
-              <h2 className="text-xl sm:text-2xl font-light tracking-tight text-ink">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
                 Good day, {state.name}.
               </h2>
               <p className="text-stone text-sm leading-relaxed">
@@ -152,7 +152,7 @@ export const DashboardView = ({
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-semibold text-ink">Plan with AI Coach</div>
-                  <div className="text-[10px] text-stone">Generate daily plan or goals</div>
+                  <div className="text-[11px] text-stone">Generate daily plan or goals</div>
                 </div>
               </div>
               <ArrowUpRight className="w-4 h-4 text-stone group-hover:text-wine transition-colors" />
@@ -172,7 +172,7 @@ export const DashboardView = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 sm:p-5 bg-paper rounded-2xl border border-mist space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-xs text-stone uppercase tracking-wide">
+            <span className="text-[11px] sm:text-xs text-stone uppercase tracking-wide">
               Today's Tasks
             </span>
             <CircleCheck className="w-4 h-4 text-wine" />
@@ -193,7 +193,7 @@ export const DashboardView = ({
 
         <div className="p-4 sm:p-5 bg-paper rounded-2xl border border-mist space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-xs text-stone uppercase tracking-wide">
+            <span className="text-[11px] sm:text-xs text-stone uppercase tracking-wide">
               Best Habit Streak
             </span>
             <Flame className="w-4 h-4 text-wine" />
@@ -204,14 +204,14 @@ export const DashboardView = ({
               {state.habits.length > 0 ? 'active' : 'streak'}
             </span>
           </div>
-          <p className="text-[11px] text-stone truncate">
+          <p className="text-[12px] text-stone truncate">
             {state.habits.length > 0 ? `${state.habits.length} habits tracked` : 'No habits yet'}
           </p>
         </div>
 
         <div className="p-4 sm:p-5 bg-paper rounded-2xl border border-mist space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-xs text-stone uppercase tracking-wide">
+            <span className="text-[11px] sm:text-xs text-stone uppercase tracking-wide">
               Active Goals
             </span>
             <Target className="w-4 h-4 text-violet" />
@@ -220,14 +220,14 @@ export const DashboardView = ({
             <span className="text-xl sm:text-2xl font-semibold text-ink">{activeGoals.length}</span>
             <span className="text-xs text-stone hidden sm:inline">in progress</span>
           </div>
-          <p className="text-[11px] text-stone truncate">
+          <p className="text-[12px] text-stone truncate">
             {featuredGoal ? featuredGoal.title : 'No goals defined'}
           </p>
         </div>
 
         <div className="p-4 sm:p-5 bg-paper rounded-2xl border border-mist space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] sm:text-xs text-stone uppercase tracking-wide">
+            <span className="text-[11px] sm:text-xs text-stone uppercase tracking-wide">
               Total Tasks
             </span>
             <TrendingUp className="w-4 h-4 text-violet" />
@@ -238,7 +238,7 @@ export const DashboardView = ({
             </span>
             <span className="text-xs text-stone hidden sm:inline">completed</span>
           </div>
-          <p className="text-[11px] text-stone">{state.tasks.length} total tasks on record</p>
+          <p className="text-[12px] text-stone">{state.tasks.length} total tasks on record</p>
         </div>
       </div>
 
@@ -314,38 +314,38 @@ export const DashboardView = ({
                           </p>
                           {task.priority && (
                             <span
-                              className={`text-[10px] uppercase font-semibold px-2 py-0.5 rounded-pill border ${PRIORITY_STYLES[task.priority]}`}
+                              className={`text-[11px] uppercase font-semibold px-2 py-0.5 rounded-pill border ${PRIORITY_STYLES[task.priority]}`}
                             >
                               {task.priority}
                             </span>
                           )}
                           {isOverdue && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-pill bg-wine text-white flex items-center gap-1">
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-pill bg-wine text-white flex items-center gap-1">
                               <CircleAlert className="w-2.5 h-2.5" />
                               <span>Overdue</span>
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-2 text-xs text-stone flex-wrap">
-                          <span className="flex items-center gap-1 text-[11px]">
+                          <span className="flex items-center gap-1 text-[12px]">
                             <Clock className="w-3 h-3" />
                             <span>
                               {task.dueTime || task.time || '10:00'} ({task.durationMinutes || 30}m)
                             </span>
                           </span>
                           {linkedGoal && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-lilac text-violet truncate max-w-[120px]">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-lilac text-violet truncate max-w-[120px]">
                               {linkedGoal.title}
                             </span>
                           )}
-                          <span className="capitalize text-[10px] px-1.5 py-0.5 rounded bg-parchment border border-mist">
+                          <span className="capitalize text-[11px] px-1.5 py-0.5 rounded bg-parchment border border-mist">
                             {task.category}
                           </span>
                         </div>
                       </div>
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded-pill text-[10px] font-medium border uppercase shrink-0 ${ENERGY_BADGE_STYLES[task.energy]}`}
+                      className={`px-2 py-0.5 rounded-pill text-[11px] font-medium border uppercase shrink-0 ${ENERGY_BADGE_STYLES[task.energy]}`}
                     >
                       {task.energy}
                     </span>
@@ -401,7 +401,7 @@ export const DashboardView = ({
                         </div>
                         <div>
                           <div className="text-xs font-semibold text-ink">{habit.title}</div>
-                          <div className="text-[10px] text-stone">
+                          <div className="text-[11px] text-stone">
                             {habit.streak}d streak · {habit.targetPerWeek}x/wk
                           </div>
                         </div>
@@ -472,7 +472,7 @@ export const DashboardView = ({
                           style={{ width: `${progress}%` }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[10px] text-stone">
+                      <div className="flex items-center justify-between text-[11px] text-stone">
                         <span>
                           {goalTasks.length > 0
                             ? `${completedGoalTasks}/${goalTasks.length} tasks`

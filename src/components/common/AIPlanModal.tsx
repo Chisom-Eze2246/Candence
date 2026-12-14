@@ -87,7 +87,7 @@ export const AIPlanModal = ({
         description: plan.goal.description || "",
         category: plan.goal.category || "career",
         targetDate: plan.goal.targetDate || "",
-        color: "#421d24",
+        color: "#007aff",
         status: "active",
         milestones: [],
       });
@@ -121,8 +121,9 @@ export const AIPlanModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative w-full max-w-2xl bg-paper rounded-2xl border border-mist shadow-xl p-6 sm:p-7 space-y-6 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
+      <div className="relative w-full max-w-2xl bg-paper rounded-t-3xl sm:rounded-3xl shadow-sheet p-6 sm:p-7 space-y-6 max-h-[92dvh] overflow-y-auto sheet-in pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
         <button
           onClick={onClose}
           aria-label="Close AI Planner"
@@ -166,7 +167,7 @@ export const AIPlanModal = ({
               />
             </div>
             <div className="space-y-1.5">
-              <span className="text-[11px] text-stone uppercase tracking-wide">
+              <span className="text-[12px] text-stone uppercase tracking-wide">
                 Quick suggestions:
               </span>
               <div className="flex flex-wrap gap-2">
@@ -214,7 +215,7 @@ export const AIPlanModal = ({
                     : "AI Proposed Plan"}
                 </span>
                 {plan.usage && !plan.limitReached && (
-                  <span className="ml-auto text-[10px] font-medium text-stone">
+                  <span className="ml-auto text-[11px] font-medium text-stone">
                     {Math.max(0, plan.usage.limit - plan.usage.used)} of{" "}
                     {plan.usage.limit} AI plans left today
                   </span>
@@ -249,7 +250,7 @@ export const AIPlanModal = ({
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-pill bg-lilac text-violet">
+                      <span className="text-[11px] uppercase font-semibold px-2 py-0.5 rounded-pill bg-lilac text-violet">
                         {plan.goal.category}
                       </span>
                       {plan.goal.targetDate && (
@@ -279,7 +280,7 @@ export const AIPlanModal = ({
                     Review Action Items ({selected.length}/{plan.tasks.length}{" "}
                     selected)
                   </span>
-                  <span className="text-[11px] text-stone">
+                  <span className="text-[12px] text-stone">
                     Click any item to include or skip
                   </span>
                 </div>
@@ -323,11 +324,11 @@ export const AIPlanModal = ({
                             )}
                           </div>
                           {task.notes && (
-                            <p className="text-[11px] text-stone leading-relaxed">
+                            <p className="text-[12px] text-stone leading-relaxed">
                               {task.notes}
                             </p>
                           )}
-                          <div className="flex items-center gap-3 text-[10px] text-stone pt-0.5">
+                          <div className="flex items-center gap-3 text-[11px] text-stone pt-0.5">
                             <span className="flex items-center gap-1">
                               <Clock className="w-2.5 h-2.5" />
                               <span>

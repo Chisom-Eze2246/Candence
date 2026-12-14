@@ -64,7 +64,7 @@ export const Navbar = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-parchment/90 backdrop-blur-sm border-b border-mist">
+    <header className="sticky top-0 z-50 w-full glass border-b border-mist/70">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <div
           onClick={() => go('landing')}
@@ -75,20 +75,21 @@ export const Navbar = ({
             <span className="font-semibold text-base tracking-tight text-ink group-hover:text-wine transition-colors">
               Candence
             </span>
-            <p className="text-[11px] text-stone hidden sm:block leading-none">
+            <p className="text-[12px] text-stone hidden sm:block leading-none">
               Your Personal Life OS
             </p>
           </div>
         </div>
 
-        <nav className="hidden lg:flex items-center gap-0.5">
+        <nav className="hidden lg:flex items-center gap-0.5 p-1 rounded-pill bg-mist/70">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               data-tour={`nav-${id}`}
               onClick={() => go(id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                currentView === id ? 'bg-wine text-white' : 'text-stone hover:text-ink hover:bg-mist'
+              aria-current={currentView === id ? 'page' : undefined}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-pill text-xs font-medium transition-all ${
+                currentView === id ? 'bg-paper text-ink shadow-xs' : 'text-stone hover:text-ink'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -117,7 +118,7 @@ export const Navbar = ({
               />
             </button>
             <div className="absolute right-0 mt-1 w-44 p-1.5 rounded-xl bg-paper border border-mist shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity z-50">
-              <p className="text-[10px] text-stone px-2 py-1 uppercase tracking-wide">Tune Energy</p>
+              <p className="text-[11px] text-stone px-2 py-1 uppercase tracking-wide">Tune Energy</p>
               {ENERGY_LEVELS.map((level) => (
                 <button
                   key={level}
@@ -128,7 +129,7 @@ export const Navbar = ({
                 >
                   <span className="capitalize">{ENERGY_LABELS[level]}</span>
                   {currentEnergy === level && (
-                    <span className="text-[10px] opacity-70">Active</span>
+                    <span className="text-[11px] opacity-70">Active</span>
                   )}
                 </button>
               ))}
@@ -184,15 +185,15 @@ export const Navbar = ({
       </div>
 
       {mobileOpen && (
-        <div className="lg:hidden border-t border-mist bg-paper p-4 space-y-1">
+        <div className="lg:hidden border-t border-mist/70 p-3 space-y-0.5">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => go(id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                 currentView === id
-                  ? 'bg-wine text-white'
-                  : 'text-stone hover:bg-parchment hover:text-ink'
+                  ? 'bg-lilac text-wine'
+                  : 'text-ink hover:bg-parchment'
               }`}
             >
               <Icon className="w-4 h-4" />

@@ -43,13 +43,13 @@ export const FloatingCoachWidget = ({
               <MascotAvatar size="xs" />
               <div>
                 <div className="text-xs font-semibold text-ink">Candence Quick Chat</div>
-                <div className="text-[10px] text-wine capitalize">{state.currentEnergy} energy</div>
+                <div className="text-[11px] text-wine capitalize">{state.currentEnergy} energy</div>
               </div>
             </div>
             <div className="flex items-center gap-1">
               <button
                 onClick={onNavigateToCoach}
-                className="text-[10px] font-medium text-violet hover:underline px-2 py-0.5 rounded bg-lilac"
+                className="text-[11px] font-medium text-violet hover:underline px-2 py-0.5 rounded bg-lilac"
               >
                 Full Screen
               </button>
@@ -69,7 +69,7 @@ export const FloatingCoachWidget = ({
             </div>
           )}
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1 text-[11px]">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 text-[12px]">
             {QUICK_PROMPTS.map(({ label, message }) => (
               <button
                 key={label}

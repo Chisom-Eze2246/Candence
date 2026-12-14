@@ -65,7 +65,7 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
             <Flame className="w-3.5 h-3.5" />
             <span>Habit Compounding Engine</span>
           </div>
-          <h2 className="text-xl sm:text-2xl lg:text-3xl font-light tracking-tight text-ink mt-1">
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-ink mt-1">
             Daily Habit Board
           </h2>
           <p className="text-stone text-sm mt-1">Never break the chain.</p>
@@ -91,7 +91,7 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-mist text-[11px] text-stone uppercase tracking-wide">
+              <tr className="border-b border-mist text-[12px] text-stone uppercase tracking-wide">
                 <th className="py-3 px-5 font-medium">Habit &amp; Target</th>
                 <th className="py-3 px-4 font-medium text-center">Streak</th>
                 {days.map((day) => (
@@ -100,7 +100,7 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
                     className={`py-3 px-3 font-medium text-center ${day.dateStr === today ? 'text-wine' : ''}`}
                   >
                     <div>{day.dayName}</div>
-                    <div className="text-[10px] text-stone/60">{day.dayNumber}</div>
+                    <div className="text-[11px] text-stone/60">{day.dayNumber}</div>
                   </th>
                 ))}
                 <th className="py-3 px-4 font-medium text-right" />
@@ -111,7 +111,7 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
                 <tr key={habit.id} className="hover:bg-parchment transition-colors">
                   <td className="py-4 px-5">
                     <div className="font-semibold text-ink text-sm">{habit.title}</div>
-                    <div className="text-[11px] text-stone flex items-center gap-2 mt-0.5">
+                    <div className="text-[12px] text-stone flex items-center gap-2 mt-0.5">
                       <span className="capitalize">{habit.category}</span>
                       <span>·</span>
                       <span>{habit.targetPerWeek}x/wk</span>
@@ -176,7 +176,7 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-sm text-ink">{habit.title}</div>
-                <div className="text-[11px] text-stone mt-0.5 flex items-center gap-2">
+                <div className="text-[12px] text-stone mt-0.5 flex items-center gap-2">
                   <span className="capitalize">{habit.category}</span>
                   <span>·</span>
                   <span>Target {habit.targetPerWeek}x/wk</span>
@@ -215,7 +215,7 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
                             : 'border border-mist text-stone'
                       }`}
                     >
-                      {isCompleted ? '✓' : <span className="text-[10px] text-stone/30">{day.dayNumber}</span>}
+                      {isCompleted ? '✓' : <span className="text-[11px] text-stone/30">{day.dayNumber}</span>}
                     </button>
                   </div>
                 );
@@ -231,8 +231,9 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-md bg-paper rounded-2xl sm:rounded-2xl border border-mist shadow-xl p-5 sm:p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="w-full max-w-md bg-paper rounded-t-3xl sm:rounded-3xl shadow-sheet p-5 sm:p-6 space-y-4 max-h-[92dvh] overflow-y-auto sheet-in pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
             <div className="w-10 h-1 rounded-full bg-mist mx-auto sm:hidden" />
             <h3 className="text-lg font-semibold text-ink">New Habit</h3>
             <form onSubmit={handleSubmit} className="space-y-4">

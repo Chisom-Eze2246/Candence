@@ -19,13 +19,13 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div className="min-h-screen bg-[#f2f0eb] text-[#292827] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-2xl border border-[#e3dfd7] p-6 space-y-4 text-center">
+      <div className="min-h-screen bg-parchment text-ink flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-paper rounded-3xl p-6 space-y-4 text-center">
           <h1 className="text-lg font-semibold">Something went wrong loading Candence</h1>
-          <p className="text-sm text-[#6b6761]">{this.state.message}</p>
+          <p className="text-sm text-stone">{this.state.message}</p>
           <button
             onClick={() => window.location.reload()}
-            className="px-4 py-2 rounded-xl bg-[#421d24] text-white text-sm font-medium hover:opacity-90"
+            className="px-4 py-2 rounded-xl bg-wine text-white text-sm font-medium hover:opacity-90"
           >
             Reload Page
           </button>

@@ -68,7 +68,12 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
       setError('Please enter both email and password.');
       return;
     }
-    if (password.length < 6) {
+    // New accounts need 8+ characters; existing accounts made with 6 or 7 can still sign in.
+    if (isSignUp && password.trim().length < 8) {
+      setError('Please use a password of at least 8 characters.');
+      return;
+    }
+    if (!isSignUp && password.length < 6) {
       setError('Password must be at least 6 characters.');
       return;
     }
@@ -150,8 +155,9 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
     }`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative w-full max-w-md bg-paper rounded-2xl border border-mist shadow-xl p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
+      <div className="relative w-full max-w-md bg-paper rounded-t-3xl sm:rounded-3xl shadow-sheet p-6 sm:p-8 space-y-6 max-h-[92dvh] overflow-y-auto sheet-in pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
         <button
           onClick={onClose}
           aria-label="Close authentication dialog"
@@ -164,7 +170,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
           <div className="flex justify-center">
             <MascotAvatar size="md" />
           </div>
-          <h3 className="text-2xl font-light tracking-tight text-ink">
+          <h3 className="text-2xl font-bold tracking-tight text-ink">
             {isSignUp ? 'Create your account' : 'Welcome to Candence'}
           </h3>
           <p className="text-xs text-stone max-w-xs mx-auto">
@@ -229,7 +235,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
                 autoComplete={isSignUp ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters..."
+                placeholder={isSignUp ? "At least 8 characters" : "Your password"}
                 className="w-full pl-4 pr-11 py-3 rounded-xl bg-parchment border border-mist text-sm text-ink focus:outline-none focus:border-wine transition-colors"
               />
               <button
@@ -260,7 +266,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
 
         <div className="relative flex items-center justify-center">
           <div className="border-t border-mist w-full" />
-          <span className="bg-paper px-3 text-[10px] text-stone uppercase tracking-wider absolute">
+          <span className="bg-paper px-3 text-[11px] text-stone uppercase tracking-wider absolute">
             or continue with
           </span>
         </div>
@@ -276,7 +282,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
         </button>
 
         <div className="pt-2 text-center border-t border-mist">
-          <p className="text-[11px] text-stone inline-flex items-center gap-1.5">
+          <p className="text-[12px] text-stone inline-flex items-center gap-1.5">
             <Lock className="w-3 h-3 text-wine/70" />
             <span>Your personal data and plans are encrypted and isolated to your account.</span>
           </p>

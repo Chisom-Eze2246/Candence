@@ -63,7 +63,7 @@ const goalFromRow = (r: Row, milestoneRows: Row[] = []): Goal => ({
   category: r.category || 'career',
   progress: typeof r.progress === 'number' ? r.progress : 0,
   targetDate: r.target_date || '',
-  color: r.color || '#421d24',
+  color: r.color || '#007aff',
   description: r.description || '',
   status: r.status || 'active',
   milestones: milestoneRows
@@ -86,7 +86,7 @@ const goalToRow = (g: Goal, userId: string): Row => ({
   category: g.category || 'career',
   progress: g.progress || 0,
   target_date: g.targetDate || null,
-  color: g.color || '#421d24',
+  color: g.color || '#007aff',
   status: g.status || 'active',
   updated_at: new Date().toISOString(),
 });

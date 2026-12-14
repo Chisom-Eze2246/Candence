@@ -119,13 +119,14 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkin-title"
-        className="relative w-full sm:max-w-lg bg-paper rounded-t-2xl sm:rounded-2xl border border-mist shadow-xl p-6 sm:p-7 space-y-5 max-h-[92vh] overflow-y-auto"
+        className="relative w-full sm:max-w-lg bg-paper rounded-t-3xl sm:rounded-3xl shadow-sheet p-6 sm:p-7 space-y-5 max-h-[92dvh] overflow-y-auto sheet-in pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6"
       >
+        <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
         <button
           onClick={onClose}
           aria-label="Skip for today"
@@ -137,7 +138,7 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
         <div className="flex items-center gap-3 pr-8">
           <MascotAvatar size="sm" />
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-wine flex items-center gap-1.5">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-wine flex items-center gap-1.5">
               {isMorning ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
               {isMorning ? 'Morning check-in' : 'Evening reflection'}
             </span>
@@ -150,18 +151,18 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
         {isMorning ? (
           <>
             <div className="p-3.5 rounded-xl bg-parchment border border-mist space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-stone">Your rhythm today</p>
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-stone">Your rhythm today</p>
               <ul className="grid grid-cols-2 gap-2">
                 {windows.map((w, i) => (
                   <li key={w.label} className={`p-2.5 rounded-lg bg-paper border ${i === 0 ? 'border-wine/30' : 'border-mist'}`}>
                     <div className={`text-xs font-semibold ${i === 0 ? 'text-wine' : 'text-ink'}`}>{w.label}</div>
-                    <div className="text-[11px] text-stone">
+                    <div className="text-[12px] text-stone">
                       {w.start}–{w.end}
                     </div>
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-stone">{windows[0].hint} Protect that window.</p>
+              <p className="text-[12px] text-stone">{windows[0].hint} Protect that window.</p>
             </div>
 
             <div className="space-y-2">
@@ -177,7 +178,7 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
                     }`}
                   >
                     <div className="text-xs font-semibold text-ink">{e.label}</div>
-                    <div className="text-[11px] text-stone">{e.desc}</div>
+                    <div className="text-[12px] text-stone">{e.desc}</div>
                   </button>
                 ))}
               </div>
@@ -186,7 +187,7 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-stone">Pick up to 3 priorities for today</span>
-                <span className="text-[11px] text-stone">
+                <span className="text-[12px] text-stone">
                   {priorities.length}/{MAX_PRIORITIES}
                 </span>
               </div>
@@ -207,14 +208,14 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
                             {on ? <CircleCheck className="w-4 h-4" /> : <Circle className="w-4 h-4" />}
                           </span>
                           <span className="flex-1 min-w-0 text-xs font-medium text-ink truncate">{t.title}</span>
-                          {t.dueTime && <span className="text-[11px] text-stone">{t.dueTime}</span>}
+                          {t.dueTime && <span className="text-[12px] text-stone">{t.dueTime}</span>}
                         </button>
                       </li>
                     );
                   })}
                 </ul>
               ) : (
-                <p className="text-[11px] text-stone">Nothing planned for today yet. Add your most important task:</p>
+                <p className="text-[12px] text-stone">Nothing planned for today yet. Add your most important task:</p>
               )}
               <div className="flex gap-2">
                 <input
@@ -258,13 +259,13 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
                 <div className="text-lg font-semibold text-wine">
                   {done.length}/{todaysTasks.length}
                 </div>
-                <div className="text-[11px] text-stone">Tasks done today</div>
+                <div className="text-[12px] text-stone">Tasks done today</div>
               </div>
               <div className="p-3 rounded-xl bg-parchment border border-mist">
                 <div className="text-lg font-semibold text-violet">
                   {habitsDone}/{state.habits.length}
                 </div>
-                <div className="text-[11px] text-stone">Habits checked in</div>
+                <div className="text-[12px] text-stone">Habits checked in</div>
               </div>
             </div>
 
@@ -284,7 +285,7 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
                     <span className="text-xl" aria-hidden="true">
                       {m.emoji}
                     </span>
-                    <span className="text-[10px] text-stone">{m.label}</span>
+                    <span className="text-[11px] text-stone">{m.label}</span>
                   </button>
                 ))}
               </div>
@@ -329,7 +330,7 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
                 />
                 <span className="text-xs text-ink">
                   Move {open.length} unfinished task{open.length === 1 ? '' : 's'} to tomorrow
-                  <span className="block text-[11px] text-stone mt-0.5">
+                  <span className="block text-[12px] text-stone mt-0.5">
                     {open
                       .slice(0, 3)
                       .map((t) => t.title)
@@ -340,7 +341,7 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
               </label>
             )}
 
-            <p className="text-[11px] text-stone">
+            <p className="text-[12px] text-stone">
               Wind down from {windows[3].start}. Screens off and a calm evening help tomorrow's focus.
             </p>
           </>

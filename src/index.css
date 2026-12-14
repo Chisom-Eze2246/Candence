@@ -2,8 +2,142 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Apple-style color tokens ("R G B" triplets, used by tailwind.config.js).
+ * Values follow Apple's semantic system colors. Every text pair is at least 4.5:1:
+ * stone on parchment 5.3 (light) / 9.6 (dark), on mist fills 4.7 / 4.8; wine-text on
+ * parchment 5.0 / 7.5; white on wine 4.7 / 4.6; violet-text on blue tint 4.8 / 5.1.
+ * Dark mode follows the system setting, as Apple recommends (no in-app switch).
+ */
+:root {
+  color-scheme: light dark;
+  --c-parchment: 242 242 247; /* systemGroupedBackground */
+  --c-paper: 255 255 255; /* secondarySystemGroupedBackground */
+  --c-ink: 29 29 31; /* label */
+  --c-stone: 100 100 105; /* secondaryLabel, darkened to reach 4.5:1 on fills */
+  --c-mist: 229 229 234; /* fill / systemGray5 */
+  --c-sep: 229 229 234; /* card and row separators */
+  --c-accent: 0 122 255; /* systemBlue: borders, focus, icons */
+  --c-wine: 0 113 227; /* prominent button fill */
+  --c-wine-text: 0 102 204; /* blue text */
+  --c-violet: 88 86 214; /* systemIndigo */
+  --c-violet-text: 88 86 214;
+  --c-lilac: 224 239 255; /* blue tint */
+  --c-lagoon: 29 29 31; /* dark feature band */
+  --glass: 255 255 255;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-parchment: 0 0 0;
+    --c-paper: 28 28 30;
+    --c-ink: 245 245 247;
+    --c-stone: 166 166 171;
+    --c-mist: 56 56 58;
+    --c-sep: 44 44 46;
+    --c-accent: 10 132 255;
+    --c-wine: 9 116 223;
+    --c-wine-text: 63 158 255;
+    --c-violet: 94 92 230;
+    --c-violet-text: 150 148 255;
+    --c-lilac: 24 49 75;
+    --c-lagoon: 28 28 30;
+    --glass: 28 28 30;
+  }
+}
+
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
     @apply bg-parchment text-ink font-sans antialiased min-h-screen;
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.01em;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.022em;
+  }
+  ::placeholder {
+    color: rgb(var(--c-stone));
+    opacity: 1;
+  }
+  :focus-visible {
+    outline: 3px solid rgb(var(--c-accent) / 0.6);
+    outline-offset: 2px;
+  }
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em); /* stops iPhone zooming into fields */
+  }
+  input[type='checkbox'] {
+    accent-color: rgb(var(--c-accent));
+  }
+}
+
+@layer components {
+  /* Liquid Glass approximation, for navigation and controls only (never behind body text). */
+  .glass {
+    background: rgb(var(--glass) / 0.72);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
+  /* The small handle at the top of a bottom sheet. */
+  .sheet-grabber {
+    width: 36px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgb(var(--c-stone) / 0.35);
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: rgb(var(--c-paper));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Sheets slide up from the bottom on phones and fade in on wider screens. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes sheet-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sheet-in {
+  animation: sheet-up 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (min-width: 640px) {
+  .sheet-in {
+    animation: sheet-pop 0.2s ease-out;
   }
 }
