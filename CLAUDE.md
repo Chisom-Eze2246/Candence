@@ -34,6 +34,7 @@ daily AI limit, habit cloud sync) was then rebuilt on top of it.
 ```
 api/plan.js                 Vercel serverless AI planner
 api/cron/checkins.js        push sender for morning check-ins and evening reflections
+api/feedback-notify.js      emails each new feedback report (Resend), called by a DB trigger
 public/                     favicon.svg, candence-og.svg, mindmate-mascot.jpg (logo), manifest, robots, sitemap, sw.js
 supabase/cron_checkins.sql  pg_cron schedule that calls the push sender (paste CRON_SECRET first)
 supabase_schema.sql         full schema + RLS (idempotent; reconstructed from the app's queries)
@@ -62,6 +63,9 @@ opens when due while the app is open, or from `?checkin=morning|evening` (notifi
 Missing rhythm columns make `saveProfile` fall back to the base columns.
 Feedback reports go to the `feedback` table (insert-only for the signed-in user, 10 per hour by
 trigger; read them in the Supabase dashboard). Each build records its commit as VITE_APP_VERSION.
+Each new report is emailed: trigger `feedback_email_notify` (migration 20261217, needs CRON_SECRET
+pasted in) posts the row via pg_net to `/api/feedback-notify`, which sends it with Resend
+(env `RESEND_API_KEY`, `FEEDBACK_EMAIL`, optional `FEEDBACK_FROM`; Reply goes to the user).
 
 ## Commands (run from the project root)
 - Install: `npm install`

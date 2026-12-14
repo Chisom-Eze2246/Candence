@@ -247,3 +247,6 @@ $$;
 drop trigger if exists feedback_rate_limit on public.feedback;
 create trigger feedback_rate_limit before insert on public.feedback
   for each row execute function public.feedback_rate_limit();
+
+-- ---------- Feedback emails (supabase/migrations/20261217_feedback_email.sql) ----------
+-- Not repeated here because it needs your CRON_SECRET pasted in: run that file on its own.
