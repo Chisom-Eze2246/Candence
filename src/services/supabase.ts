@@ -219,25 +219,92 @@ export const deleteGoal = async (goalId: string, userId: string): Promise<void> 
 
 /* ------------------------------------------------------------------ */
 /* Habits                                                              */
-/* Habits are created in the cloud but check-ins still live in the     */
-/* browser only (same as the live app). Full habit sync is Phase 5.    */
+/* Check-ins are stored in habits.completed_dates (Phase 5 SQL). Until */
+/* that column exists, habits still sync and check-ins stay local.     */
 /* ------------------------------------------------------------------ */
+
+let habitDatesColumnMissing = false;
+
+const isMissingColumn = (err: { code?: string; message?: string } | null) =>
+  !!err && (err.code === 'PGRST204' || /completed_dates/.test(err.message || ''));
+
+const habitFromRow = (r: Row): Habit => ({
+  id: r.id,
+  title: r.title,
+  streak: r.streak ?? 0,
+  bestStreak: r.best_streak ?? r.streak ?? 0,
+  targetPerWeek: r.target_per_week ?? 7,
+  category: r.category || 'mind',
+  icon: r.icon || 'Zap',
+  completedDates: Array.isArray(r.completed_dates) ? r.completed_dates : [],
+});
+
+/** Returns the user's habits, or null if they could not be loaded (keep local ones then). */
+export const fetchHabits = async (userId: string): Promise<Habit[] | null> => {
+  if (!supabase || !userId) return null;
+  try {
+    const { data, error } = await supabase
+      .from('habits')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+    if (error) {
+      console.warn('Failed to fetch habits from Supabase:', error.message);
+      return null;
+    }
+    if (data && data.length > 0 && !('completed_dates' in data[0])) habitDatesColumnMissing = true;
+    return (data || []).map(habitFromRow);
+  } catch (err) {
+    console.warn('Fetch habits error:', err);
+    return null;
+  }
+};
+
+/** True once we know check-in dates are stored in the cloud. */
+export const habitCheckinsSyncEnabled = () => !habitDatesColumnMissing;
 
 export const syncHabit = async (habit: Habit, userId: string): Promise<void> => {
   if (!supabase || !userId) return;
+  const row: Row = {
+    id: habit.id,
+    user_id: userId,
+    title: habit.title,
+    streak: habit.streak,
+    best_streak: habit.bestStreak,
+    target_per_week: habit.targetPerWeek,
+    category: habit.category,
+    icon: habit.icon,
+  };
   try {
-    await supabase.from('habits').upsert({
-      id: habit.id,
-      user_id: userId,
-      title: habit.title,
-      streak: habit.streak,
-      best_streak: habit.bestStreak,
-      target_per_week: habit.targetPerWeek,
-      category: habit.category,
-      icon: habit.icon,
-    });
+    if (!habitDatesColumnMissing) {
+      const { error } = await supabase
+        .from('habits')
+        .upsert({ ...row, completed_dates: habit.completedDates });
+      if (!error) return;
+      if (!isMissingColumn(error)) {
+        console.warn('Failed to sync habit to Supabase:', error.message);
+        return;
+      }
+      habitDatesColumnMissing = true;
+    }
+    const { error } = await supabase.from('habits').upsert(row);
+    if (error) console.warn('Failed to sync habit to Supabase:', error.message);
   } catch (err) {
     console.warn('Failed to sync habit to Supabase:', err);
+  }
+};
+
+export const deleteHabit = async (habitId: string, userId: string): Promise<void> => {
+  if (!supabase || !userId) return;
+  try {
+    const { error } = await supabase
+      .from('habits')
+      .delete()
+      .eq('id', habitId)
+      .eq('user_id', userId);
+    if (error) console.warn('Failed to delete habit from Supabase:', error.message);
+  } catch (err) {
+    console.warn('Failed to delete habit from Supabase:', err);
   }
 };
 

@@ -7,6 +7,8 @@ interface FloatingCoachWidgetProps {
   state: UserState;
   onSendMessage: (text: string) => void;
   onNavigateToCoach: () => void;
+  /** Sit above the mobile bottom navigation when it is showing. */
+  raised?: boolean;
 }
 
 const QUICK_PROMPTS = [
@@ -18,6 +20,7 @@ export const FloatingCoachWidget = ({
   state,
   onSendMessage,
   onNavigateToCoach,
+  raised = false,
 }: FloatingCoachWidgetProps) => {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -32,7 +35,7 @@ export const FloatingCoachWidget = ({
   const lastReply = [...state.chatHistory].reverse().find((m) => m.sender === 'assistant');
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
+    <div className={`fixed right-4 sm:bottom-6 sm:right-6 z-40 ${raised ? 'bottom-20' : 'bottom-4'}`}>
       {open && (
         <div className="mb-3 w-[calc(100vw-2rem)] sm:w-80 md:w-96 bg-paper rounded-2xl border border-mist shadow-xl p-4 space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-mist">

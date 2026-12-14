@@ -5,9 +5,8 @@ professionals, founders and everyday people. Production: https://candence-app.ve
 (Vercel project `candence`).
 
 This source was rebuilt on 2026-12-13 from the deployed production bundle, because the original
-source (written in Antigravity) was never pushed to git. It matches the live site (Phase 4) screen
-for screen, plus the small fixes listed under "Known gaps". The Phase 5 work from Antigravity was
-never deployed and is lost; see "Next up".
+source (written in Antigravity) was never pushed to git. Phase 5 (reminders, mobile bottom nav,
+daily AI limit, habit cloud sync) was then rebuilt on top of it.
 
 ## Stack
 - React 19 + TypeScript, Vite 8, Tailwind CSS 3 (`tailwind.config.js`), lucide-react, canvas-confetti
@@ -19,26 +18,30 @@ never deployed and is lost; see "Next up".
 - AI: Google Gemini via the Vercel function `api/plan.js` (primary `GEMINI_MODEL`, default
   `gemini-3.5-flash`, fallback `gemini-3.1-flash-lite`, 800-char limit, JSON schema + validation,
   one retry). On failure it returns 503 and the browser uses `fallbackPlan()` in `aiCoach.ts`.
-- Vercel server env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`. Never prefix them with `VITE_`.
+  It requires a signed-in user (Supabase access token in `Authorization: Bearer`) and enforces a
+  per-user daily limit through the `consume_ai_credit()` RPC; if that RPC is missing it fails open.
+- Vercel server env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`, optional `AI_DAILY_LIMIT` (default 20).
+  Never prefix them with `VITE_`.
 
 ## Layout
 ```
 api/plan.js                 Vercel serverless AI planner
 public/                     favicon.svg, candence-og.svg, mindmate-mascot.jpg (logo), manifest, robots, sitemap
-supabase_schema.sql         tables + RLS (idempotent; reconstructed from the app's queries)
+supabase_schema.sql         full schema + RLS (idempotent; reconstructed from the app's queries)
+supabase/migrations/        incremental SQL to run in the Supabase SQL editor, oldest first
 src/main.tsx                entry + error boundary ("Reload Page" screen)
 src/App.tsx                 state, routing (view state, not URLs), auth listener, all mutations
 src/types/index.ts          shared types
 src/services/supabase.ts    Supabase client, row mappers, CRUD, auth
 src/services/storage.ts     local workspace (localStorage per user), date/id helpers
 src/services/aiCoach.ts     /api/plan client, fallback planner, coach chat text
-src/components/common/      Navbar, MascotAvatar, FloatingCoachWidget, AuthModal, WaitlistModal,
-                            AIPlanModal, OnboardingModal
+src/components/common/      Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
+                            AuthModal, WaitlistModal, AIPlanModal, OnboardingModal
 src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
 ```
 Data flow: App holds one `UserState`, saved to localStorage on every change. Tasks, goals,
-milestones and profile also sync to Supabase. Habits are created in Supabase but check-ins are
-local only.
+milestones, habits (with check-ins in `habits.completed_dates`) and profile also sync to Supabase.
+If the `completed_dates` column is missing, habits still sync and check-ins stay on the device.
 
 ## Commands (run from the project root)
 - Install: `npm install`
@@ -64,11 +67,9 @@ local only.
 - Schema changes go in `supabase_schema.sql` and must be applied in Supabase before deploying code
   that depends on them.
 
-## Known gaps (inherited from the live app)
-- Habit check-ins and habit deletes are not synced to Supabase; habits are not loaded from it.
+## Known gaps
 - Chat history lives in localStorage only.
 - New goals created in the Goals view get four starter milestones.
-- No URL routing beyond /privacy and /terms; no mobile bottom nav; no reminders; no AI rate limit.
-
-## Next up (the lost Phase 5)
-Due-time reminders, mobile bottom navigation, daily AI usage limit, habit cloud sync.
+- No URL routing beyond /privacy and /terms.
+- Reminders only fire while the app is open (no push service worker).
+- The AI limit counts a request even if Gemini then fails.

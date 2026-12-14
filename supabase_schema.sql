@@ -69,6 +69,7 @@ create table if not exists public.habits (
   target_per_week integer not null default 7,
   category text,
   icon text,
+  completed_dates text[] not null default '{}',
   created_at timestamptz not null default now()
 );
 
@@ -116,3 +117,38 @@ create policy "own habits" on public.habits
 drop policy if exists "anyone can join waitlist" on public.waitlist;
 create policy "anyone can join waitlist" on public.waitlist
   for insert to anon, authenticated with check (true);
+
+-- Daily AI usage limit (added in Phase 5; see supabase/migrations/20261214_phase5.sql).
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null default current_date,
+  count integer not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security;
+drop policy if exists "read own ai usage" on public.ai_usage;
+create policy "read own ai usage" on public.ai_usage
+  for select using (auth.uid() = user_id);
+
+create or replace function public.consume_ai_credit()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  new_count integer;
+begin
+  if uid is null then
+    raise exception 'not signed in' using errcode = '28000';
+  end if;
+  insert into public.ai_usage (user_id, day, count)
+  values (uid, current_date, 1)
+  on conflict (user_id, day) do update set count = public.ai_usage.count + 1
+  returning count into new_count;
+  return new_count;
+end;
+$$;
+revoke all on function public.consume_ai_credit() from public, anon;
+grant execute on function public.consume_ai_credit() to authenticated;

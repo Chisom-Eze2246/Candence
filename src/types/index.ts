@@ -129,9 +129,18 @@ export interface AIPlanGoal {
   targetDate?: string;
 }
 
+export interface AIUsage {
+  used: number;
+  limit: number;
+}
+
 export interface AIPlan {
   reply: string;
   goal: AIPlanGoal | null;
   tasks: AIPlanTask[];
   suggestions?: string[];
+  /** Today's AI plan count, when the server's daily limit is active. */
+  usage?: AIUsage;
+  /** True when the daily limit was hit and no AI plan was made. */
+  limitReached?: boolean;
 }

@@ -4,6 +4,7 @@ import type {
   ChatMessage,
   EnergyLevel,
   Goal,
+  Habit,
   NewGoal,
   NewHabit,
   NewTask,
@@ -13,11 +14,14 @@ import type {
 } from './types';
 import {
   deleteGoal,
+  deleteHabit,
   deleteTask,
   fetchGoals,
+  fetchHabits,
   fetchProfile,
   fetchTasks,
   getCurrentUser,
+  habitCheckinsSyncEnabled,
   joinWaitlist,
   onAuthChange,
   saveProfile,
@@ -34,6 +38,8 @@ import { WaitlistModal } from './components/common/WaitlistModal';
 import { AuthModal } from './components/common/AuthModal';
 import { AIPlanModal } from './components/common/AIPlanModal';
 import { OnboardingModal, type OnboardingResult } from './components/common/OnboardingModal';
+import { MobileBottomNav } from './components/common/MobileBottomNav';
+import { ReminderBanner } from './components/common/ReminderBanner';
 import { LandingView } from './views/LandingView';
 
 const DashboardView = lazy(() => import('./views/DashboardView').then((m) => ({ default: m.DashboardView })));
@@ -45,6 +51,24 @@ const PrivacyView = lazy(() => import('./views/PrivacyView').then((m) => ({ defa
 const TermsView = lazy(() => import('./views/TermsView').then((m) => ({ default: m.TermsView })));
 
 const PUBLIC_VIEWS: ViewId[] = ['landing', 'privacy', 'terms'];
+
+/**
+ * Combine habits saved in the cloud with ones only on this device.
+ * Cloud check-ins win once they are stored there; until the Phase 5 SQL is run,
+ * this device's check-ins are kept. Device-only habits are uploaded.
+ */
+const mergeHabits = (cloud: Habit[], local: Habit[], userId: string): Habit[] => {
+  const localById = new Map(local.map((h) => [h.id, h]));
+  const cloudIds = new Set(cloud.map((h) => h.id));
+  const fromCloud = cloud.map((c) => {
+    const l = localById.get(c.id);
+    if (!l || habitCheckinsSyncEnabled()) return c;
+    return { ...c, completedDates: l.completedDates, streak: l.streak, bestStreak: Math.max(c.bestStreak, l.bestStreak) };
+  });
+  const deviceOnly = local.filter((h) => !cloudIds.has(h.id));
+  deviceOnly.forEach((h) => syncHabit(h, userId));
+  return [...deviceOnly, ...fromCloud];
+};
 
 const assistantMessage = (id: string, text: string): ChatMessage => ({
   id,
@@ -65,10 +89,11 @@ export const App = () => {
   /** Merge cloud data (tasks, goals, profile) into the local workspace after sign-in. */
   const loadCloudData = useCallback(async (u: User) => {
     try {
-      const [tasks, goals, profile] = await Promise.all([
+      const [tasks, goals, profile, cloudHabits] = await Promise.all([
         fetchTasks(u.id),
         fetchGoals(u.id),
         fetchProfile(u.id),
+        fetchHabits(u.id),
       ]);
       const local = loadState(u.id, u.email);
       const hasData = tasks.length > 0 || goals.length > 0;
@@ -81,6 +106,7 @@ export const App = () => {
         onboardingCompleted: onboarded,
         tasks,
         goals,
+        habits: cloudHabits ? mergeHabits(cloudHabits, local.habits, u.id) : local.habits,
       });
       if (!onboarded) setOnboardingOpen(true);
     } catch (err) {
@@ -194,7 +220,9 @@ export const App = () => {
           ? h.completedDates.filter((d) => d !== date)
           : [...h.completedDates, date];
         const streak = done ? Math.max(0, h.streak - 1) : h.streak + 1;
-        return { ...h, completedDates, streak, bestStreak: Math.max(h.bestStreak, streak) };
+        const updated = { ...h, completedDates, streak, bestStreak: Math.max(h.bestStreak, streak) };
+        if (user?.id) syncHabit(updated, user.id);
+        return updated;
       }),
     }));
   };
@@ -207,6 +235,7 @@ export const App = () => {
 
   const removeHabit = (id: string) => {
     setState((s) => ({ ...s, habits: s.habits.filter((h) => h.id !== id) }));
+    if (user?.id) deleteHabit(id, user.id);
   };
 
   /* ---------------- Goals ---------------- */
@@ -347,6 +376,8 @@ export const App = () => {
     setView('landing');
   };
 
+  const inWorkspace = !!user && !PUBLIC_VIEWS.includes(view);
+
   return (
     <div className="min-h-screen bg-parchment text-ink flex flex-col font-sans">
       <Navbar
@@ -361,6 +392,13 @@ export const App = () => {
       />
 
       <main className="flex-1 pb-24 sm:pb-0">
+        {inWorkspace && (
+          <ReminderBanner
+            tasks={state.tasks}
+            onToggleTask={toggleTask}
+            onOpenPlanner={() => navigate('plan')}
+          />
+        )}
         <Suspense
           fallback={
             <div className="min-h-[60vh] bg-parchment flex items-center justify-center p-8">
@@ -428,7 +466,9 @@ export const App = () => {
         state={state}
         onSendMessage={sendMessage}
         onNavigateToCoach={() => navigate('coach')}
+        raised={inWorkspace}
       />
+      {inWorkspace && <MobileBottomNav currentView={view} onNavigate={navigate} />}
       <WaitlistModal isOpen={waitlistOpen} onClose={() => setWaitlistOpen(false)} onJoin={handleJoinWaitlist} />
       <AuthModal
         isOpen={authOpen}

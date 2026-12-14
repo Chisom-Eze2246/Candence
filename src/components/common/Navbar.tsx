@@ -160,7 +160,7 @@ export const Navbar = ({
 
           <button
             onClick={onOpenWaitlist}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium text-white bg-wine hover:opacity-90 transition-all"
+            className={`${currentUser ? 'hidden sm:inline-flex' : 'inline-flex'} items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium text-white bg-wine hover:opacity-90 transition-all whitespace-nowrap`}
           >
             <span>Join Beta</span>
             <ArrowRight className="w-3 h-3" />

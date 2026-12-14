@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   ArrowRight,
   Calendar,
@@ -9,11 +9,11 @@ import {
   Sparkles,
   Target,
   X,
-} from 'lucide-react';
-import confetti from 'canvas-confetti';
-import type { AIPlan, NewGoal, NewTask, UserState } from '../../types';
-import { generatePlan } from '../../services/aiCoach';
-import { makeId, todayISO } from '../../services/storage';
+} from "lucide-react";
+import confetti from "canvas-confetti";
+import type { AIPlan, NewGoal, NewTask, UserState } from "../../types";
+import { generatePlan } from "../../services/aiCoach";
+import { makeId, todayISO } from "../../services/storage";
 
 interface AIPlanModalProps {
   isOpen: boolean;
@@ -24,20 +24,26 @@ interface AIPlanModalProps {
 }
 
 const SUGGESTIONS = [
-  'Plan my day based on my existing tasks & energy',
-  'I want to learn Spanish in 3 months',
-  'Plan my week: exam tomorrow and gym session',
-  'Break down my startup goals into actionable tasks',
+  "Plan my day based on my existing tasks & energy",
+  "I want to learn Spanish in 3 months",
+  "Plan my week: exam tomorrow and gym session",
+  "Break down my startup goals into actionable tasks",
 ];
 
 export const PRIORITY_BADGE: Record<string, string> = {
-  high: 'bg-wine/10 text-wine border-wine/20',
-  medium: 'bg-violet/10 text-violet border-violet/20',
-  low: 'bg-stone/10 text-stone border-stone/20',
+  high: "bg-wine/10 text-wine border-wine/20",
+  medium: "bg-violet/10 text-violet border-violet/20",
+  low: "bg-stone/10 text-stone border-stone/20",
 };
 
-export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AIPlanModalProps) => {
-  const [prompt, setPrompt] = useState('');
+export const AIPlanModal = ({
+  isOpen,
+  onClose,
+  state,
+  onAddGoal,
+  onAddTask,
+}: AIPlanModalProps) => {
+  const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<AIPlan | null>(null);
   const [includeGoal, setIncludeGoal] = useState(true);
@@ -58,29 +64,31 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
       setIncludeGoal(!!result.goal);
       setSelected((result.tasks || []).map((_, i) => i));
     } catch (err) {
-      console.error('Failed to generate plan:', err);
+      console.error("Failed to generate plan:", err);
     } finally {
       setLoading(false);
     }
   };
 
   const toggle = (index: number) =>
-    setSelected((prev) => (prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]));
+    setSelected((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
+    );
 
   const save = () => {
     if (!plan) return;
     let goalId: string | undefined;
     if (includeGoal && plan.goal) {
       // Create the goal id here so the new tasks can link to the goal that is saved.
-      goalId = makeId('goal');
+      goalId = makeId("goal");
       onAddGoal({
         id: goalId,
         title: plan.goal.title,
-        description: plan.goal.description || '',
-        category: plan.goal.category || 'career',
-        targetDate: plan.goal.targetDate || '',
-        color: '#421d24',
-        status: 'active',
+        description: plan.goal.description || "",
+        category: plan.goal.category || "career",
+        targetDate: plan.goal.targetDate || "",
+        color: "#421d24",
+        status: "active",
         milestones: [],
       });
     }
@@ -92,14 +100,14 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
           title: t.title,
           notes: t.notes,
           dueDate: t.dueDate || todayISO(),
-          dueTime: t.dueTime || '10:00',
-          time: t.dueTime || '10:00',
-          priority: t.priority || 'medium',
-          energy: t.energy || 'medium',
-          category: t.category || 'work',
+          dueTime: t.dueTime || "10:00",
+          time: t.dueTime || "10:00",
+          priority: t.priority || "medium",
+          energy: t.energy || "medium",
+          category: t.category || "work",
           durationMinutes: t.durationMinutes || 30,
           goalId,
-          status: 'pending',
+          status: "pending",
         });
       });
     confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
@@ -107,7 +115,7 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
     setTimeout(() => {
       onClose();
       setPlan(null);
-      setPrompt('');
+      setPrompt("");
       setSaved(false);
     }, 1200);
   };
@@ -128,9 +136,12 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-xl font-semibold text-ink">Plan with Candence AI</h3>
+            <h3 className="text-xl font-semibold text-ink">
+              Plan with Candence AI
+            </h3>
             <p className="text-xs text-stone">
-              Turn your goals and daily schedules into concrete, reviewable action steps.
+              Turn your goals and daily schedules into concrete, reviewable
+              action steps.
             </p>
           </div>
         </div>
@@ -138,7 +149,10 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
         {!plan && (
           <div className="space-y-4">
             <div>
-              <label htmlFor="ai-planner-prompt" className="text-xs text-stone block mb-1.5 font-medium">
+              <label
+                htmlFor="ai-planner-prompt"
+                className="text-xs text-stone block mb-1.5 font-medium"
+              >
                 What would you like to achieve or plan?
               </label>
               <textarea
@@ -152,7 +166,9 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
               />
             </div>
             <div className="space-y-1.5">
-              <span className="text-[11px] text-stone uppercase tracking-wide">Quick suggestions:</span>
+              <span className="text-[11px] text-stone uppercase tracking-wide">
+                Quick suggestions:
+              </span>
               <div className="flex flex-wrap gap-2">
                 {SUGGESTIONS.map((s) => (
                   <button
@@ -192,7 +208,17 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
             <div className="p-4 rounded-xl bg-parchment border border-mist space-y-1">
               <div className="flex items-center gap-2 text-xs font-semibold text-wine">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>AI Proposed Plan</span>
+                <span>
+                  {plan.limitReached
+                    ? "Daily AI limit reached"
+                    : "AI Proposed Plan"}
+                </span>
+                {plan.usage && !plan.limitReached && (
+                  <span className="ml-auto text-[10px] font-medium text-stone">
+                    {Math.max(0, plan.usage.limit - plan.usage.used)} of{" "}
+                    {plan.usage.limit} AI plans left today
+                  </span>
+                )}
               </div>
               <p className="text-xs text-stone leading-relaxed">{plan.reply}</p>
             </div>
@@ -216,7 +242,9 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
                 </div>
                 <div
                   className={`p-4 rounded-xl border transition-all ${
-                    includeGoal ? 'bg-paper border-violet/30 shadow-xs' : 'bg-parchment/60 border-mist opacity-50'
+                    includeGoal
+                      ? "bg-paper border-violet/30 shadow-xs"
+                      : "bg-parchment/60 border-mist opacity-50"
                   }`}
                 >
                   <div className="space-y-1">
@@ -231,73 +259,97 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
                         </span>
                       )}
                     </div>
-                    <h4 className="text-sm font-semibold text-ink">{plan.goal.title}</h4>
+                    <h4 className="text-sm font-semibold text-ink">
+                      {plan.goal.title}
+                    </h4>
                     {plan.goal.description && (
-                      <p className="text-xs text-stone leading-relaxed">{plan.goal.description}</p>
+                      <p className="text-xs text-stone leading-relaxed">
+                        {plan.goal.description}
+                      </p>
                     )}
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink">
-                  Review Action Items ({selected.length}/{plan.tasks.length} selected)
-                </span>
-                <span className="text-[11px] text-stone">Click any item to include or skip</span>
-              </div>
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                {plan.tasks.map((task, i) => {
-                  const on = selected.includes(i);
-                  return (
-                    <div
-                      key={i}
-                      onClick={() => toggle(i)}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
-                        on ? 'bg-paper border-wine shadow-xs' : 'bg-parchment/60 border-mist opacity-50'
-                      }`}
-                    >
-                      <span
-                        className={`w-4 h-4 rounded mt-0.5 flex items-center justify-center shrink-0 ${
-                          on ? 'text-wine' : 'text-mist border border-mist'
+            {!plan.limitReached && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-ink">
+                    Review Action Items ({selected.length}/{plan.tasks.length}{" "}
+                    selected)
+                  </span>
+                  <span className="text-[11px] text-stone">
+                    Click any item to include or skip
+                  </span>
+                </div>
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {plan.tasks.map((task, i) => {
+                    const on = selected.includes(i);
+                    return (
+                      <div
+                        key={i}
+                        onClick={() => toggle(i)}
+                        className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
+                          on
+                            ? "bg-paper border-wine shadow-xs"
+                            : "bg-parchment/60 border-mist opacity-50"
                         }`}
                       >
-                        {on ? <CircleCheck className="w-4 h-4" /> : <Circle className="w-4 h-4" />}
-                      </span>
-                      <div className="space-y-1 flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className={`text-xs font-medium ${on ? 'text-ink' : 'text-stone'}`}>{task.title}</p>
-                          {task.priority && (
-                            <span
-                              className={`text-[9px] uppercase font-semibold px-1.5 py-0.5 rounded-pill border ${PRIORITY_BADGE[task.priority]}`}
+                        <span
+                          className={`w-4 h-4 rounded mt-0.5 flex items-center justify-center shrink-0 ${
+                            on ? "text-wine" : "text-mist border border-mist"
+                          }`}
+                        >
+                          {on ? (
+                            <CircleCheck className="w-4 h-4" />
+                          ) : (
+                            <Circle className="w-4 h-4" />
+                          )}
+                        </span>
+                        <div className="space-y-1 flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p
+                              className={`text-xs font-medium ${on ? "text-ink" : "text-stone"}`}
                             >
-                              {task.priority}
-                            </span>
+                              {task.title}
+                            </p>
+                            {task.priority && (
+                              <span
+                                className={`text-[9px] uppercase font-semibold px-1.5 py-0.5 rounded-pill border ${PRIORITY_BADGE[task.priority]}`}
+                              >
+                                {task.priority}
+                              </span>
+                            )}
+                          </div>
+                          {task.notes && (
+                            <p className="text-[11px] text-stone leading-relaxed">
+                              {task.notes}
+                            </p>
                           )}
-                        </div>
-                        {task.notes && <p className="text-[11px] text-stone leading-relaxed">{task.notes}</p>}
-                        <div className="flex items-center gap-3 text-[10px] text-stone pt-0.5">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-2.5 h-2.5" />
-                            <span>
-                              {task.dueTime || '10:00'} ({task.durationMinutes || 30}m)
-                            </span>
-                          </span>
-                          {task.dueDate && (
+                          <div className="flex items-center gap-3 text-[10px] text-stone pt-0.5">
                             <span className="flex items-center gap-1">
-                              <Calendar className="w-2.5 h-2.5" />
-                              <span>{task.dueDate}</span>
+                              <Clock className="w-2.5 h-2.5" />
+                              <span>
+                                {task.dueTime || "10:00"} (
+                                {task.durationMinutes || 30}m)
+                              </span>
                             </span>
-                          )}
-                          <span className="capitalize">{task.category}</span>
+                            {task.dueDate && (
+                              <span className="flex items-center gap-1">
+                                <Calendar className="w-2.5 h-2.5" />
+                                <span>{task.dueDate}</span>
+                              </span>
+                            )}
+                            <span className="capitalize">{task.category}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="pt-3 border-t border-mist flex flex-col sm:flex-row items-center justify-between gap-3">
               <button
@@ -310,7 +362,10 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
               <button
                 type="button"
                 onClick={save}
-                disabled={saved || (selected.length === 0 && !(includeGoal && plan.goal))}
+                disabled={
+                  saved ||
+                  (selected.length === 0 && !(includeGoal && plan.goal))
+                }
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-medium text-xs text-white bg-wine hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
               >
                 {saved ? (
@@ -321,7 +376,8 @@ export const AIPlanModal = ({ isOpen, onClose, state, onAddGoal, onAddTask }: AI
                 ) : (
                   <>
                     <span>
-                      Add to my plan ({selected.length} tasks{includeGoal && plan.goal ? ' + 1 goal' : ''})
+                      Add to my plan ({selected.length} tasks
+                      {includeGoal && plan.goal ? " + 1 goal" : ""})
                     </span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </>

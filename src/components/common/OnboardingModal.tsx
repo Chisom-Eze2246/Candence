@@ -83,6 +83,10 @@ export const OnboardingModal = ({
     setGenerating(true);
     try {
       const result = await generatePlan(text, { ...state, name: displayName(), currentEnergy: energy });
+      if (result.limitReached) {
+        setError(result.reply);
+        return;
+      }
       setPlan(result);
       setIncludeGoal(!!result.goal);
       setSelected((result.tasks || []).map((_, i) => i));
