@@ -444,6 +444,35 @@ export const deletePushSubscription = async (endpoint: string, userId: string): 
   await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint).eq('user_id', userId);
 };
 
+export type FeedbackKind = 'problem' | 'idea' | 'other';
+export type FeedbackResult = 'sent' | 'rate-limited' | 'unavailable' | 'failed';
+
+/** Save a feedback report. Returns why it failed so the form can say something useful. */
+export const sendFeedback = async (
+  userId: string,
+  input: { kind: FeedbackKind; message: string; email?: string; page?: string; device?: string },
+): Promise<FeedbackResult> => {
+  if (!supabase || !userId) return 'unavailable';
+  try {
+    const { error } = await supabase.from('feedback').insert({
+      user_id: userId,
+      email: input.email ?? null,
+      kind: input.kind,
+      message: input.message.slice(0, 2000),
+      page: input.page ?? null,
+      device: input.device?.slice(0, 300) ?? null,
+      app_version: import.meta.env.VITE_APP_VERSION ?? null,
+    });
+    if (!error) return 'sent';
+    console.warn('Failed to send feedback:', error.message);
+    if (error.code === 'P0001') return 'rate-limited';
+    if (error.code === '42P01' || error.code === 'PGRST205') return 'unavailable';
+    return 'failed';
+  } catch {
+    return 'failed';
+  }
+};
+
 /* ------------------------------------------------------------------ */
 /* Auth                                                                */
 /* ------------------------------------------------------------------ */

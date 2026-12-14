@@ -48,6 +48,7 @@ import { ReminderBanner } from './components/common/ReminderBanner';
 import { CheckInModal, type CheckInSaveExtras } from './components/common/CheckInModal';
 import { DailyRhythmModal } from './components/common/DailyRhythmModal';
 import { GuidedTour, buildTourSteps } from './components/common/GuidedTour';
+import { FeedbackModal } from './components/common/FeedbackModal';
 import { LandingView } from './views/LandingView';
 
 const DashboardView = lazy(() => import('./views/DashboardView').then((m) => ({ default: m.DashboardView })));
@@ -115,6 +116,7 @@ export const App = () => {
   const [checkInKind, setCheckInKind] = useState<CheckInKind | null>(null);
   const [rhythmOpen, setRhythmOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   /** Check-in requested by a notification tap, opened once the workspace has loaded. */
   const pendingCheckin = useRef<CheckInKind | null>(takeCheckinParam());
   const [cloudLoaded, setCloudLoaded] = useState(false);
@@ -537,6 +539,7 @@ export const App = () => {
         onOpenAuth={() => setAuthOpen(true)}
         onSignOut={handleSignOut}
         onOpenRhythm={() => setRhythmOpen(true)}
+        onOpenFeedback={() => setFeedbackOpen(true)}
       />
 
       <main className="flex-1 pb-24 sm:pb-0">
@@ -654,6 +657,13 @@ export const App = () => {
         onClose={() => setRhythmOpen(false)}
         onSave={saveRhythm}
         onReplayTour={replayTour}
+      />
+      <FeedbackModal
+        isOpen={feedbackOpen}
+        userId={user?.id}
+        email={user?.email}
+        page={view}
+        onClose={() => setFeedbackOpen(false)}
       />
       <GuidedTour
         isOpen={tourOpen}

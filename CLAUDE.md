@@ -49,7 +49,8 @@ src/services/push.ts        service worker registration, push subscribe/unsubscr
 src/components/common/      Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
                             AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
-                            DailyRhythmModal (Navbar bell / mobile menu), RhythmFields
+                            DailyRhythmModal (Navbar bell / mobile menu), RhythmFields,
+                            FeedbackModal (Navbar speech-bubble / "Send feedback" in mobile menu)
 src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
 ```
 Data flow: App holds one `UserState`, saved to localStorage on every change. Tasks, goals,
@@ -59,6 +60,8 @@ Daily rhythm (wake/sleep, check-in times, timezone, tour_completed) lives on `pr
 check-ins and evening reflections go in `checkins` (one per user, kind and day). The check-in modal
 opens when due while the app is open, or from `?checkin=morning|evening` (notification tap).
 Missing rhythm columns make `saveProfile` fall back to the base columns.
+Feedback reports go to the `feedback` table (insert-only for the signed-in user, 10 per hour by
+trigger; read them in the Supabase dashboard). Each build records its commit as VITE_APP_VERSION.
 
 ## Commands (run from the project root)
 - Install: `npm install`

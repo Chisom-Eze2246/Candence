@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Bell,
+  MessageSquareText,
   Calendar,
   CircleCheck,
   LayoutDashboard,
@@ -27,6 +28,7 @@ interface NavbarProps {
   onOpenAuth: () => void;
   onSignOut: () => void;
   onOpenRhythm?: () => void;
+  onOpenFeedback?: () => void;
 }
 
 const NAV_ITEMS: { id: ViewId; label: string; icon: LucideIcon }[] = [
@@ -55,6 +57,7 @@ export const Navbar = ({
   onOpenAuth,
   onSignOut,
   onOpenRhythm,
+  onOpenFeedback,
 }: NavbarProps) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -147,6 +150,16 @@ export const Navbar = ({
               <Bell className="w-3.5 h-3.5" />
             </button>
           )}
+          {currentUser && onOpenFeedback && (
+            <button
+              onClick={onOpenFeedback}
+              title="Send feedback"
+              aria-label="Send feedback or report a problem"
+              className="hidden lg:inline-flex p-2 rounded-lg bg-paper border border-mist text-stone hover:text-wine hover:border-wine transition-all"
+            >
+              <MessageSquareText className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           {currentUser ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper border border-mist text-xs">
@@ -206,10 +219,22 @@ export const Navbar = ({
                 onOpenRhythm();
                 setMobileOpen(false);
               }}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-stone hover:bg-parchment hover:text-ink transition-colors"
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-parchment transition-colors"
             >
               <Bell className="w-4 h-4" />
               <span>Daily rhythm & alerts</span>
+            </button>
+          )}
+          {currentUser && onOpenFeedback && (
+            <button
+              onClick={() => {
+                onOpenFeedback();
+                setMobileOpen(false);
+              }}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-parchment transition-colors"
+            >
+              <MessageSquareText className="w-4 h-4" />
+              <span>Send feedback</span>
             </button>
           )}
           <div className="pt-3 border-t border-mist mt-2">
