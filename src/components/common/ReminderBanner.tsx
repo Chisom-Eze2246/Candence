@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bell, BellRing, Check, Clock, X } from 'lucide-react';
 import type { Task } from '../../types';
 import { todayISO } from '../../services/storage';
+import { showLocalNotification } from '../../services/push';
 
 interface ReminderBannerProps {
   tasks: Task[];
@@ -91,15 +92,11 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderB
     const fresh = reminders.filter((r) => r.kind === 'soon' && !notified.includes(r.task.id));
     if (fresh.length === 0) return;
     fresh.forEach((r) => {
-      try {
-        new Notification(`Coming up: ${r.task.title}`, {
-          body: `${describe(r)} · ${r.task.dueTime}`,
-          icon: '/mindmate-mascot.jpg',
-          tag: `candence-${r.task.id}`,
-        });
-      } catch {
-        /* some mobile browsers only allow notifications from a service worker */
-      }
+      showLocalNotification(`Coming up: ${r.task.title}`, {
+        body: `${describe(r)} · ${r.task.dueTime}`,
+        icon: '/mindmate-mascot.jpg',
+        tag: `candence-${r.task.id}`,
+      });
     });
     writeIds(notifiedKey(), [...notified, ...fresh.map((r) => r.task.id)]);
   }, [reminders, permission]);

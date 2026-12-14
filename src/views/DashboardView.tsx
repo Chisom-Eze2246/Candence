@@ -142,6 +142,7 @@ export const DashboardView = ({
 
           <div className="md:col-span-4 flex flex-col gap-2">
             <button
+              data-tour="ai-plan"
               onClick={() => (onOpenAIPlanner ? onOpenAIPlanner() : onNavigate('coach'))}
               className="w-full p-3.5 bg-parchment rounded-xl border border-mist hover:border-wine transition-all flex items-center justify-between group"
             >

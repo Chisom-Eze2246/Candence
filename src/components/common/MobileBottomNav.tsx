@@ -26,6 +26,7 @@ export const MobileBottomNav = ({ currentView, onNavigate }: MobileBottomNavProp
         return (
           <li key={id}>
             <button
+              data-tour={`nav-${id}`}
               onClick={() => onNavigate(id)}
               aria-current={active ? 'page' : undefined}
               className={`w-full flex flex-col items-center gap-1 pt-2.5 pb-2 text-[10px] font-medium transition-colors ${

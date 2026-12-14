@@ -1,5 +1,5 @@
 import { createClient, type User } from '@supabase/supabase-js';
-import type { Goal, Habit, Milestone, Task, UserProfile } from '../types';
+import type { CheckIn, Goal, Habit, Milestone, Task, UserProfile } from '../types';
 
 // The publishable key is designed to be public: Row-Level Security in Supabase
 // is what keeps each user's rows private. The defaults match the live project so
@@ -315,17 +315,22 @@ export const deleteHabit = async (habitId: string, userId: string): Promise<void
 export const fetchProfile = async (userId: string): Promise<UserProfile | null> => {
   if (!supabase || !userId) return null;
   try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('full_name, onboarding_completed, primary_focus, preferred_energy')
-      .eq('id', userId)
-      .maybeSingle();
+    // "*" so the request still works before the rhythm columns exist.
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
     if (error || !data) return null;
     return {
       fullName: data.full_name || undefined,
       onboardingCompleted: !!data.onboarding_completed,
       primaryFocus: data.primary_focus || undefined,
       preferredEnergy: data.preferred_energy || undefined,
+      tourCompleted: data.tour_completed ?? undefined,
+      wakeTime: data.wake_time || undefined,
+      sleepTime: data.sleep_time || undefined,
+      morningCheckinTime: data.morning_checkin_time || undefined,
+      eveningReflectionTime: data.evening_reflection_time || undefined,
+      morningCheckinEnabled: data.morning_checkin_enabled ?? undefined,
+      eveningReflectionEnabled: data.evening_reflection_enabled ?? undefined,
+      timezone: data.timezone || undefined,
     };
   } catch (err) {
     console.warn('Failed to fetch user profile:', err);
@@ -333,22 +338,132 @@ export const fetchProfile = async (userId: string): Promise<UserProfile | null> 
   }
 };
 
+const BASE_PROFILE_COLUMNS = [
+  'id',
+  'email',
+  'full_name',
+  'onboarding_completed',
+  'primary_focus',
+  'preferred_energy',
+  'updated_at',
+];
+
 export const saveProfile = async (userId: string, profile: UserProfile): Promise<void> => {
   if (!supabase || !userId) return;
+  const row: Row = {
+    id: userId,
+    email: profile.email,
+    full_name: profile.fullName,
+    onboarding_completed: profile.onboardingCompleted,
+    primary_focus: profile.primaryFocus,
+    preferred_energy: profile.preferredEnergy,
+    tour_completed: profile.tourCompleted,
+    wake_time: profile.wakeTime,
+    sleep_time: profile.sleepTime,
+    morning_checkin_time: profile.morningCheckinTime,
+    evening_reflection_time: profile.eveningReflectionTime,
+    morning_checkin_enabled: profile.morningCheckinEnabled,
+    evening_reflection_enabled: profile.eveningReflectionEnabled,
+    timezone: profile.timezone,
+    updated_at: new Date().toISOString(),
+  };
+  Object.keys(row).forEach((k) => row[k] === undefined && delete row[k]);
   try {
-    const { error } = await supabase.from('profiles').upsert({
-      id: userId,
-      email: profile.email || undefined,
-      full_name: profile.fullName || undefined,
-      onboarding_completed: profile.onboardingCompleted,
-      primary_focus: profile.primaryFocus || undefined,
-      preferred_energy: profile.preferredEnergy || undefined,
-      updated_at: new Date().toISOString(),
-    });
-    if (error) console.warn('Failed to save user profile:', error.message);
+    const { error } = await supabase.from('profiles').upsert(row);
+    if (!error) return;
+    if (error.code === 'PGRST204') {
+      // Rhythm columns not added yet: save what the old table has.
+      const base = Object.fromEntries(Object.entries(row).filter(([k]) => BASE_PROFILE_COLUMNS.includes(k)));
+      const { error: baseError } = await supabase.from('profiles').upsert(base);
+      if (baseError) console.warn('Failed to save user profile:', baseError.message);
+      return;
+    }
+    console.warn('Failed to save user profile:', error.message);
   } catch (err) {
     console.warn('Failed to save user profile:', err);
   }
+};
+
+/* ------------------------------------------------------------------ */
+/* Check-ins (morning check-in and evening reflection)                 */
+/* ------------------------------------------------------------------ */
+
+const checkinFromRow = (r: Row): CheckIn => ({
+  id: r.id,
+  kind: r.kind,
+  day: r.day,
+  energy: r.energy || undefined,
+  mood: r.mood ?? undefined,
+  intention: r.intention || undefined,
+  priorities: r.priorities || undefined,
+  wins: r.wins || undefined,
+  reflection: r.reflection || undefined,
+  createdAt: r.created_at,
+});
+
+/** The last 30 days of check-ins, or null if they could not be loaded. */
+export const fetchCheckins = async (userId: string): Promise<CheckIn[] | null> => {
+  if (!supabase || !userId) return null;
+  try {
+    const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    const { data, error } = await supabase
+      .from('checkins')
+      .select('*')
+      .eq('user_id', userId)
+      .gte('day', since)
+      .order('day', { ascending: false });
+    if (error) return null;
+    return (data || []).map(checkinFromRow);
+  } catch {
+    return null;
+  }
+};
+
+export const syncCheckin = async (c: CheckIn, userId: string): Promise<void> => {
+  if (!supabase || !userId) return;
+  try {
+    const { error } = await supabase.from('checkins').upsert(
+      {
+        id: c.id,
+        user_id: userId,
+        kind: c.kind,
+        day: c.day,
+        energy: c.energy || null,
+        mood: c.mood ?? null,
+        intention: c.intention || null,
+        priorities: c.priorities || null,
+        wins: c.wins || null,
+        reflection: c.reflection || null,
+        created_at: c.createdAt,
+      },
+      { onConflict: 'user_id,kind,day' },
+    );
+    if (error) console.warn('Failed to save check-in:', error.message);
+  } catch (err) {
+    console.warn('Failed to save check-in:', err);
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* Push subscriptions (one per device)                                 */
+/* ------------------------------------------------------------------ */
+
+export const savePushSubscription = async (sub: PushSubscriptionJSON, userId: string): Promise<boolean> => {
+  if (!supabase || !userId || !sub.endpoint || !sub.keys) return false;
+  const { error } = await supabase.from('push_subscriptions').upsert({
+    endpoint: sub.endpoint,
+    user_id: userId,
+    p256dh: sub.keys.p256dh,
+    auth: sub.keys.auth,
+    user_agent: navigator.userAgent.slice(0, 200),
+  });
+  if (error) console.warn('Failed to save push subscription:', error.message);
+  return !error;
+};
+
+export const deletePushSubscription = async (endpoint: string, userId: string): Promise<void> => {
+  if (!supabase || !userId) return;
+  await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint).eq('user_id', userId);
 };
 
 /* ------------------------------------------------------------------ */

@@ -1,7 +1,10 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type {
   ChatMessage,
+  CheckIn,
+  CheckInKind,
+  DailyRhythm,
   EnergyLevel,
   Goal,
   Habit,
@@ -16,6 +19,7 @@ import {
   deleteGoal,
   deleteHabit,
   deleteTask,
+  fetchCheckins,
   fetchGoals,
   fetchHabits,
   fetchProfile,
@@ -26,12 +30,14 @@ import {
   onAuthChange,
   saveProfile,
   signOut,
+  syncCheckin,
   syncGoal,
   syncHabit,
   syncTask,
 } from './services/supabase';
 import { generateCoachResponse } from './services/aiCoach';
-import { loadState, makeId, nowTime, saveState, todayISO } from './services/storage';
+import { browserTimezone, loadState, makeId, nowTime, saveState, toLocalISODate, todayISO } from './services/storage';
+import { dueCheckin, skipCheckinToday } from './services/rhythm';
 import { Navbar } from './components/common/Navbar';
 import { FloatingCoachWidget } from './components/common/FloatingCoachWidget';
 import { WaitlistModal } from './components/common/WaitlistModal';
@@ -40,6 +46,9 @@ import { AIPlanModal } from './components/common/AIPlanModal';
 import { OnboardingModal, type OnboardingResult } from './components/common/OnboardingModal';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { ReminderBanner } from './components/common/ReminderBanner';
+import { CheckInModal, type CheckInSaveExtras } from './components/common/CheckInModal';
+import { DailyRhythmModal } from './components/common/DailyRhythmModal';
+import { GuidedTour, buildTourSteps } from './components/common/GuidedTour';
 import { LandingView } from './views/LandingView';
 
 const DashboardView = lazy(() => import('./views/DashboardView').then((m) => ({ default: m.DashboardView })));
@@ -70,6 +79,26 @@ const mergeHabits = (cloud: Habit[], local: Habit[], userId: string): Habit[] =>
   return [...deviceOnly, ...fromCloud];
 };
 
+/** Keep cloud check-ins, plus any made on this device that the cloud doesn't have yet. */
+const mergeCheckins = (cloud: CheckIn[], local: CheckIn[]): CheckIn[] => {
+  const key = (c: CheckIn) => `${c.kind}:${c.day}`;
+  const cloudKeys = new Set(cloud.map(key));
+  return [...cloud, ...local.filter((c) => !cloudKeys.has(key(c)))]
+    .sort((a, b) => b.day.localeCompare(a.day))
+    .slice(0, 60);
+};
+
+/** Read and clear ?checkin=morning|evening, set when a notification is tapped. */
+const takeCheckinParam = (): CheckInKind | null => {
+  const params = new URLSearchParams(window.location.search);
+  const v = params.get('checkin');
+  if (v !== 'morning' && v !== 'evening') return null;
+  params.delete('checkin');
+  const qs = params.toString();
+  window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+  return v;
+};
+
 const assistantMessage = (id: string, text: string): ChatMessage => ({
   id,
   sender: 'assistant',
@@ -85,15 +114,22 @@ export const App = () => {
   const [authOpen, setAuthOpen] = useState(false);
   const [aiPlannerOpen, setAiPlannerOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [checkInKind, setCheckInKind] = useState<CheckInKind | null>(null);
+  const [rhythmOpen, setRhythmOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  /** Check-in requested by a notification tap, opened once the workspace has loaded. */
+  const pendingCheckin = useRef<CheckInKind | null>(takeCheckinParam());
+  const [cloudLoaded, setCloudLoaded] = useState(false);
 
   /** Merge cloud data (tasks, goals, profile) into the local workspace after sign-in. */
   const loadCloudData = useCallback(async (u: User) => {
     try {
-      const [tasks, goals, profile, cloudHabits] = await Promise.all([
+      const [tasks, goals, profile, cloudHabits, cloudCheckins] = await Promise.all([
         fetchTasks(u.id),
         fetchGoals(u.id),
         fetchProfile(u.id),
         fetchHabits(u.id),
+        fetchCheckins(u.id),
       ]);
       const local = loadState(u.id, u.email);
       const hasData = tasks.length > 0 || goals.length > 0;
@@ -107,8 +143,18 @@ export const App = () => {
         tasks,
         goals,
         habits: cloudHabits ? mergeHabits(cloudHabits, local.habits, u.id) : local.habits,
+        checkins: cloudCheckins ? mergeCheckins(cloudCheckins, local.checkins) : local.checkins,
+        wakeTime: profile?.wakeTime || local.wakeTime,
+        sleepTime: profile?.sleepTime || local.sleepTime,
+        morningCheckinTime: profile?.morningCheckinTime || local.morningCheckinTime,
+        eveningReflectionTime: profile?.eveningReflectionTime || local.eveningReflectionTime,
+        morningCheckinEnabled: profile?.morningCheckinEnabled ?? local.morningCheckinEnabled,
+        eveningReflectionEnabled: profile?.eveningReflectionEnabled ?? local.eveningReflectionEnabled,
+        timezone: profile?.timezone || local.timezone,
+        tourCompleted: !!(profile?.tourCompleted || local.tourCompleted),
       });
       if (!onboarded) setOnboardingOpen(true);
+      setCloudLoaded(true);
     } catch (err) {
       console.error('Error loading cloud user data:', err);
     }
@@ -147,6 +193,9 @@ export const App = () => {
         loadCloudData(u);
       } else {
         setOnboardingOpen(false);
+        setCheckInKind(null);
+        setTourOpen(false);
+        setCloudLoaded(false);
         setState(loadState(null, null));
         setView('landing');
       }
@@ -158,6 +207,103 @@ export const App = () => {
   useEffect(() => {
     saveState(state, user?.id);
   }, [state, user]);
+
+  /* ---------------- Daily check-ins ---------------- */
+
+  const workspaceReady = !!user && cloudLoaded && state.onboardingCompleted && !onboardingOpen && !tourOpen;
+
+  // Open a check-in when one is due: on load, when the app comes back to the foreground,
+  // every few minutes while open, or straight away after a notification tap.
+  useEffect(() => {
+    if (!workspaceReady || checkInKind) return;
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      const requested = pendingCheckin.current;
+      pendingCheckin.current = null;
+      const kind = requested ?? dueCheckin(state, state.checkins);
+      if (kind) {
+        setCheckInKind(kind);
+        setView((v) => (PUBLIC_VIEWS.includes(v) ? 'dashboard' : v));
+      }
+    };
+    check();
+    const timer = window.setInterval(check, 5 * 60_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [workspaceReady, checkInKind, state]);
+
+  // A notification tapped while the app is already open (the service worker posts a message).
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      const kind = e.data?.checkin;
+      if (kind === 'morning' || kind === 'evening') {
+        pendingCheckin.current = null;
+        setCheckInKind(kind);
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, []);
+
+  const closeCheckIn = () => {
+    if (checkInKind) skipCheckinToday(checkInKind);
+    setCheckInKind(null);
+  };
+
+  const saveCheckIn = (checkin: CheckIn, extras: CheckInSaveExtras) => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowISO = toLocalISODate(tomorrow);
+    const moving = new Set(extras.moveToTomorrow ?? []);
+    const moved: Task[] = [];
+
+    setState((s) => ({
+      ...s,
+      currentEnergy: extras.energy ?? s.currentEnergy,
+      checkins: [checkin, ...s.checkins.filter((c) => !(c.kind === checkin.kind && c.day === checkin.day))].slice(0, 60),
+      tasks: moving.size
+        ? s.tasks.map((t) => {
+            if (!moving.has(t.id)) return t;
+            const updated = { ...t, dueDate: tomorrowISO };
+            moved.push(updated);
+            return updated;
+          })
+        : s.tasks,
+    }));
+    setCheckInKind(null);
+
+    if (user?.id) {
+      const uid = user.id;
+      syncCheckin(checkin, uid);
+      // setState's updater has run by the next tick.
+      window.setTimeout(() => moved.forEach((t) => syncTask(t, uid)), 0);
+      if (extras.energy) saveProfile(uid, { onboardingCompleted: true, preferredEnergy: extras.energy });
+    }
+  };
+
+  /* ---------------- Daily rhythm and tour ---------------- */
+
+  const saveRhythm = (rhythm: DailyRhythm) => {
+    setState((s) => ({ ...s, ...rhythm }));
+    setRhythmOpen(false);
+    if (user?.id) saveProfile(user.id, { onboardingCompleted: true, ...rhythm });
+  };
+
+  const finishTour = () => {
+    setTourOpen(false);
+    setState((s) => ({ ...s, tourCompleted: true }));
+    if (user?.id) saveProfile(user.id, { onboardingCompleted: true, tourCompleted: true });
+  };
+
+  const replayTour = () => {
+    setRhythmOpen(false);
+    setView('dashboard');
+    setTourOpen(true);
+  };
 
   /* ---------------- Tasks ---------------- */
 
@@ -347,11 +493,16 @@ export const App = () => {
       primaryFocus: result.primaryFocus,
       currentEnergy: result.energy,
       onboardingCompleted: true,
+      ...result.rhythm,
       goals: goal ? [goal, ...s.goals] : s.goals,
       tasks: tasks.length > 0 ? [...tasks, ...s.tasks] : s.tasks,
     }));
     setOnboardingOpen(false);
     setView('dashboard');
+    if (!state.tourCompleted) window.setTimeout(() => setTourOpen(true), 400);
+    // They just set up their day, so don't follow onboarding with a check-in straight away.
+    const dueNow = dueCheckin({ ...state, ...result.rhythm }, state.checkins);
+    if (dueNow) skipCheckinToday(dueNow);
 
     if (user?.id) {
       await Promise.all([
@@ -361,6 +512,8 @@ export const App = () => {
           onboardingCompleted: true,
           primaryFocus: result.primaryFocus,
           preferredEnergy: result.energy,
+          ...result.rhythm,
+          timezone: result.rhythm.timezone || browserTimezone(),
         }),
         goal ? syncGoal(goal, user.id) : Promise.resolve(),
         ...tasks.map((t) => syncTask(t, user.id)),
@@ -371,6 +524,9 @@ export const App = () => {
   const handleSignOut = async () => {
     await signOut();
     setOnboardingOpen(false);
+    setCheckInKind(null);
+    setTourOpen(false);
+    setCloudLoaded(false);
     setUser(null);
     setState(loadState(null, null));
     setView('landing');
@@ -389,6 +545,7 @@ export const App = () => {
         currentUser={user}
         onOpenAuth={() => setAuthOpen(true)}
         onSignOut={handleSignOut}
+        onOpenRhythm={() => setRhythmOpen(true)}
       />
 
       <main className="flex-1 pb-24 sm:pb-0">
@@ -492,7 +649,28 @@ export const App = () => {
         initialName={state.name}
         initialEnergy={state.currentEnergy}
         state={state}
+        userId={user?.id}
         onComplete={completeOnboarding}
+      />
+      <CheckInModal
+        kind={checkInKind}
+        state={state}
+        onClose={closeCheckIn}
+        onSave={saveCheckIn}
+        onAddTask={addTask}
+      />
+      <DailyRhythmModal
+        isOpen={rhythmOpen}
+        state={state}
+        userId={user?.id}
+        onClose={() => setRhythmOpen(false)}
+        onSave={saveRhythm}
+        onReplayTour={replayTour}
+      />
+      <GuidedTour
+        isOpen={tourOpen}
+        steps={buildTourSteps(state.name, state.morningCheckinTime, state.morningCheckinEnabled)}
+        onFinish={finishTour}
       />
     </div>
   );

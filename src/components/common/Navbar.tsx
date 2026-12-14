@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowRight,
+  Bell,
   Calendar,
   CircleCheck,
   LayoutDashboard,
@@ -27,6 +28,7 @@ interface NavbarProps {
   currentUser: User | null;
   onOpenAuth: () => void;
   onSignOut: () => void;
+  onOpenRhythm?: () => void;
 }
 
 const NAV_ITEMS: { id: ViewId; label: string; icon: LucideIcon }[] = [
@@ -55,6 +57,7 @@ export const Navbar = ({
   currentUser,
   onOpenAuth,
   onSignOut,
+  onOpenRhythm,
 }: NavbarProps) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -85,6 +88,7 @@ export const Navbar = ({
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
+              data-tour={`nav-${id}`}
               onClick={() => go(id)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 currentView === id ? 'bg-wine text-white' : 'text-stone hover:text-ink hover:bg-mist'
@@ -99,6 +103,7 @@ export const Navbar = ({
         <div className="flex items-center gap-2.5">
           <div className="relative group">
             <button
+              data-tour="energy"
               aria-label="Tune circadian energy level"
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-pill border border-mist bg-paper text-xs font-medium text-stone hover:border-wine hover:text-wine transition-all"
             >
@@ -132,6 +137,18 @@ export const Navbar = ({
               ))}
             </div>
           </div>
+
+          {currentUser && onOpenRhythm && (
+            <button
+              data-tour="rhythm"
+              onClick={onOpenRhythm}
+              title="Daily rhythm & alerts"
+              aria-label="Daily rhythm and notifications"
+              className="hidden lg:inline-flex p-2 rounded-lg bg-paper border border-mist text-stone hover:text-wine hover:border-wine transition-all"
+            >
+              <Bell className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           {currentUser ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper border border-mist text-xs">
@@ -167,6 +184,7 @@ export const Navbar = ({
           </button>
 
           <button
+            data-tour="menu"
             onClick={() => setMobileOpen(!mobileOpen)}
             className="lg:hidden p-2 rounded-lg bg-paper border border-mist text-stone hover:text-ink"
             aria-label="Toggle menu"
@@ -192,6 +210,18 @@ export const Navbar = ({
               <span>{label}</span>
             </button>
           ))}
+          {currentUser && onOpenRhythm && (
+            <button
+              onClick={() => {
+                onOpenRhythm();
+                setMobileOpen(false);
+              }}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-stone hover:bg-parchment hover:text-ink transition-colors"
+            >
+              <Bell className="w-4 h-4" />
+              <span>Daily rhythm & alerts</span>
+            </button>
+          )}
           <div className="pt-3 border-t border-mist mt-2">
             {currentUser ? (
               <div className="flex items-center justify-between p-2 rounded-xl bg-parchment">

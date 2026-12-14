@@ -104,6 +104,7 @@ export const FloatingCoachWidget = ({
 
       <button
         onClick={() => setOpen(!open)}
+        data-tour="coach-widget"
         aria-label="Open Candence quick assistant"
         className="relative group p-1.5 rounded-2xl bg-paper border border-mist shadow-lg hover:border-wine hover:shadow-xl transition-all flex items-center gap-2"
       >
