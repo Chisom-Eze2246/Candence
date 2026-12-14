@@ -22,7 +22,7 @@ const Toggle = ({ on, onClick, label }: { on: boolean; onClick: () => void; labe
     aria-label={label}
     onClick={onClick}
     className={`relative shrink-0 w-[51px] h-[31px] rounded-full transition-colors duration-200 ${
-      on ? 'bg-[#34c759] dark:bg-[#30d158]' : 'bg-mist'
+      on ? 'bg-success' : 'bg-mist'
     }`}
   >
     <span

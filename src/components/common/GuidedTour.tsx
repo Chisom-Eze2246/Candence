@@ -213,8 +213,8 @@ export const buildTourSteps = (name: string, morningTime: string, morningOn: boo
   },
   {
     targets: ['rhythm', 'menu'],
-    title: 'Daily rhythm',
-    body: 'Change your wake and sleep times, check-in times and phone notifications here.',
+    title: 'Daily rhythm and Settings',
+    body: 'Change your wake and sleep times, check-ins and phone notifications here. Settings also has Appearance (light or dark) and Send feedback.',
   },
   {
     targets: [],

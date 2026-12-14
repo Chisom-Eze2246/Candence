@@ -47,11 +47,13 @@ src/services/storage.ts     local workspace (localStorage per user), date/id hel
 src/services/aiCoach.ts     /api/plan client, fallback planner, coach chat text
 src/services/rhythm.ts      circadian windows from wake/sleep times, which check-in is due
 src/services/push.ts        service worker registration, push subscribe/unsubscribe
+src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
 src/components/common/      Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
                             AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
                             DailyRhythmModal (Navbar bell / mobile menu), RhythmFields,
-                            FeedbackModal (Navbar speech-bubble / "Send feedback" in mobile menu)
+                            FeedbackModal, SettingsModal (Navbar gear / "Settings" in mobile menu:
+                            Appearance, daily rhythm, tour, feedback, legal, sign out)
 src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
 ```
 Data flow: App holds one `UserState`, saved to localStorage on every change. Tasks, goals,
@@ -85,7 +87,10 @@ pasted in) posts the row via pg_net to `/api/feedback-notify`, which sends it wi
 - The Gemini key stays server-side only.
 - Never commit `.env`, tokens or keys. Never paste secrets into chat.
 - Design: Apple-style (iOS/macOS Human Interface Guidelines), light and dark mode following the
-  system setting (no in-app theme switch). Token names in `tailwind.config.js` are kept from the
+  system setting by default; Settings > Appearance can force Light or Dark (`src/services/theme.ts`
+  sets `data-theme` on `<html>`, saved in localStorage `candence-theme`; `public/theme-init.js`
+  applies it before first paint, as an external file because the CSP blocks inline scripts).
+  Never use Tailwind `dark:` classes; colors come from the CSS variables, which handle both. Token names in `tailwind.config.js` are kept from the
   old theme but now point to CSS variables in `src/index.css`: parchment = grouped background,
   paper = card, ink = label, stone = secondary label, mist = fill (border-mist = separator),
   wine = system blue accent (text-wine uses a darker blue for contrast), violet = indigo,
