@@ -35,8 +35,9 @@ daily AI limit, habit cloud sync) was then rebuilt on top of it.
 api/plan.js                 Vercel serverless AI planner
 api/cron/checkins.js        push sender for morning check-ins and evening reflections
 api/feedback-notify.js      emails each new feedback report (Resend), called by a DB trigger
+design/share-image.html     source for the link-share image public/candence-og.png
 public/                     favicon.svg (+ PNG icons: favicon-32, apple-touch-icon, icon-192/512,
-                            icon-maskable-512, badge-96 for push), candence-og.svg, mindmate-mascot.jpg
+                            icon-maskable-512, badge-96 for push), candence-og.png, mindmate-mascot.jpg
                             (in-app logo), manifest, robots, sitemap, sw.js
 supabase/cron_checkins.sql  pg_cron schedule that calls the push sender (paste CRON_SECRET first)
 supabase_schema.sql         full schema + RLS (idempotent; reconstructed from the app's queries)
