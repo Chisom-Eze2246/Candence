@@ -50,16 +50,23 @@ src/services/storage.ts     local workspace (localStorage per user), date/id hel
 src/services/aiCoach.ts     /api/plan client, fallback planner, coach chat text
 src/services/rhythm.ts      circadian windows from wake/sleep times, which check-in is due
 src/services/push.ts        service worker registration, push subscribe/unsubscribe
+src/services/outbox.ts      offline-safe saving: failed task/goal/habit writes wait in localStorage
+                            and retry (online, foreground, every 30 s, on load); SyncStatus shows it
 src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
 src/components/common/      Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
                             AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
                             DailyRhythmModal (Navbar bell / mobile menu), RhythmFields,
                             FeedbackModal, SettingsModal (Navbar gear / "Settings" in mobile menu:
-                            Appearance, daily rhythm, tour, feedback, legal, sign out)
+                            Appearance, daily rhythm, tour, feedback, legal, sign out, delete
+                            account), DeleteAccountModal, ResetPasswordModal (opens on the
+                            PASSWORD_RECOVERY auth event), SyncStatus
 src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
 ```
-Data flow: App holds one `UserState`, saved to localStorage on every change. Tasks, goals,
+Data flow: App holds one `UserState`, saved to localStorage on every change, but only once that
+account's own data is loaded (`stateOwner` ref), so the empty startup state never overwrites it.
+Cloud writes for tasks, goals and habits go through `services/outbox.ts` (import them from there,
+not from supabase.ts); a failed load keeps the device copy and pending changes are laid on top. Tasks, goals,
 milestones, habits (with check-ins in `habits.completed_dates`) and profile also sync to Supabase.
 If the `completed_dates` column is missing, habits still sync and check-ins stay on the device.
 Daily rhythm (wake/sleep, check-in times, timezone, tour_completed) lives on `profiles`; morning
@@ -68,6 +75,11 @@ opens when due while the app is open, or from `?checkin=morning|evening` (notifi
 Missing rhythm columns make `saveProfile` fall back to the base columns.
 Feedback reports go to the `feedback` table (insert-only for the signed-in user, 10 per hour by
 trigger; read them in the Supabase dashboard). Each build records its commit as VITE_APP_VERSION.
+Account deletion: Settings > Delete Account calls the `delete_my_account()` RPC (migration
+20261218), which deletes the caller's rows in every table and then their auth user; the app then
+clears that account's localStorage keys. A device holding a session for a deleted account clears
+its copy at startup (`getStartupUser`). Password reset: "Forgot password?" in the sign-in sheet
+sends a Supabase reset email that returns to the site root.
 Each new report is emailed: trigger `feedback_email_notify` (migration 20261217, needs CRON_SECRET
 pasted in) posts the row via pg_net to `/api/feedback-notify`, which sends it with Resend
 (env `RESEND_API_KEY`, `FEEDBACK_EMAIL`, optional `FEEDBACK_FROM`; Reply goes to the user).
@@ -110,7 +122,6 @@ pasted in) posts the row via pg_net to `/api/feedback-notify`, which sends it wi
 
 ## Known gaps
 - Chat history lives in localStorage only.
-- New goals created in the Goals view get four starter milestones.
 - No URL routing beyond /privacy and /terms.
 - Task due-time reminders only fire while the app is open; only check-ins are pushed.
 - Push needs the VAPID keys, CRON_SECRET, service role key and the pg_cron job to be set up.

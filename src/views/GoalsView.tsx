@@ -86,13 +86,8 @@ export const GoalsView = ({
         status,
       });
     } else {
-      const now = Date.now();
-      const milestones: Milestone[] = [
-        { id: `m-${now}-1`, title: 'Define scope & target metrics', completed: false },
-        { id: `m-${now}-2`, title: 'Build initial prototype / plan', completed: false },
-        { id: `m-${now}-3`, title: 'Test with initial target users', completed: false },
-        { id: `m-${now}-4`, title: 'Iterate & scale results', completed: false },
-      ];
+      // New goals start with no milestones: the person adds their own steps.
+      const milestones: Milestone[] = [];
       onAddGoal({
         title: title.trim(),
         description: description.trim(),
@@ -320,13 +315,18 @@ export const GoalsView = ({
                   )}
                 </div>
 
-                {goal.milestones && goal.milestones.length > 0 && (
+                {(
                   <div className="space-y-2 pt-2 border-t border-mist">
                     <span className="text-[11px] text-stone uppercase tracking-wide font-semibold">
-                      Milestones ({goal.milestones.length})
+                      {goal.milestones?.length ? `Milestones (${goal.milestones.length})` : 'Milestones'}
                     </span>
+                    {!goal.milestones?.length && (
+                      <p className="text-xs text-stone">
+                        Break this goal into a few clear steps. Add the first one below.
+                      </p>
+                    )}
                     <div className="space-y-1.5">
-                      {goal.milestones.map((milestone) => (
+                      {(goal.milestones || []).map((milestone) => (
                         <div
                           key={milestone.id}
                           onClick={() =>
@@ -361,6 +361,7 @@ export const GoalsView = ({
                           }
                         }}
                         placeholder="Add milestone step..."
+                        aria-label={`Add a milestone to ${goal.title}`}
                         className="flex-1 px-3 py-1.5 rounded-xl bg-parchment border border-mist text-xs text-ink focus:outline-none focus:border-violet transition-colors"
                       />
                       <button

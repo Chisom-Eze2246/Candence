@@ -122,3 +122,17 @@ export const saveState = (state: UserState, userId?: string | null): void => {
     console.error('Failed to save state to localStorage', err);
   }
 };
+
+/** Removes everything this device stored for one account (used after deleting the account). */
+export const clearLocalUserData = (userId: string): void => {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.includes(userId)) keys.push(k);
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // Storage unavailable: nothing to clear.
+  }
+};

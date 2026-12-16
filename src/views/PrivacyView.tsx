@@ -100,9 +100,11 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
         <section className="space-y-3">
           <h2 className="text-base font-semibold text-ink">5. Data Retention &amp; Control</h2>
           <p className="text-stone text-sm leading-relaxed">
-            You retain full control over your data. You may clear all locally stored tasks, habits, and goals at any
-            time by clearing your browser cache or storage. If you have created a cloud account, you may request
-            account deletion and removal of cloud records by contacting us.
+            You retain full control over your data. You can delete your account at any time in Settings, under
+            Account, then Delete Account. This permanently removes your account and all of its cloud records,
+            including tasks, goals, habits, check-ins and reflections, and clears the copy stored on that device.
+            On other devices where you signed in, the app removes its copy when it finds the account is gone,
+            and you can also clear it yourself through that browser&apos;s storage settings.
           </p>
         </section>
 

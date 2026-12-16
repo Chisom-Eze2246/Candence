@@ -5,6 +5,7 @@ import {
   Compass,
   FileText,
   LogOut,
+  Trash2,
   MessageSquareText,
   Monitor,
   Moon,
@@ -26,6 +27,7 @@ interface SettingsModalProps {
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
   onSignOut: () => void;
+  onDeleteAccount: () => void;
 }
 
 const APPEARANCE: { value: ThemePref; label: string; icon: LucideIcon }[] = [
@@ -81,6 +83,7 @@ export const SettingsModal = ({
   onOpenPrivacy,
   onOpenTerms,
   onSignOut,
+  onDeleteAccount,
 }: SettingsModalProps) => {
   const [theme, setTheme] = useState<ThemePref>(getThemePref);
 
@@ -189,6 +192,7 @@ export const SettingsModal = ({
         {user && (
           <Section title="Account" footer={user.email ? `Signed in as ${user.email}` : undefined}>
             <Row icon={LogOut} tint="bg-[#d70015]" label="Sign Out" onClick={then(onSignOut)} destructive />
+            <Row icon={Trash2} tint="bg-[#d70015]" label="Delete Account" onClick={then(onDeleteAccount)} destructive />
           </Section>
         )}
 
