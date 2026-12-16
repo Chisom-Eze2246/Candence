@@ -7,7 +7,8 @@
  * Values follow Apple's semantic system colors. Every text pair is at least 4.5:1:
  * stone on parchment 5.3 (light) / 9.6 (dark), on mist fills 4.7 / 4.8; wine-text on
  * parchment 5.0 / 7.5; white on wine 4.7 / 4.6; violet-text on blue tint 4.8 / 5.1.
- * Dark mode follows the system setting, as Apple recommends (no in-app switch).
+ * Dark mode follows the device unless Settings > Appearance picks Light or Dark
+ * (public/theme-init.js applies the choice before the page paints).
  */
 :root {
   color-scheme: light dark;
@@ -24,11 +25,13 @@
   --c-violet-text: 88 86 214;
   --c-lilac: 224 239 255; /* blue tint */
   --c-lagoon: 29 29 31; /* dark feature band */
+  --c-green: 52 199 89; /* systemGreen: switches, success */
+  --c-red: 215 0 21; /* error text */
   --glass: 255 255 255;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --c-parchment: 0 0 0;
     --c-paper: 28 28 30;
     --c-ink: 245 245 247;
@@ -43,7 +46,33 @@
     --c-lilac: 24 49 75;
     --c-lagoon: 28 28 30;
     --glass: 28 28 30;
+    --c-green: 48 209 88;
+    --c-red: 255 105 97;
   }
+}
+
+/* Chosen in Settings > Appearance (saved per device); Automatic follows the device. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --c-parchment: 0 0 0;
+  --c-paper: 28 28 30;
+  --c-ink: 245 245 247;
+  --c-stone: 166 166 171;
+  --c-mist: 56 56 58;
+  --c-sep: 44 44 46;
+  --c-accent: 10 132 255;
+  --c-wine: 9 116 223;
+  --c-wine-text: 63 158 255;
+  --c-violet: 94 92 230;
+  --c-violet-text: 150 148 255;
+  --c-lilac: 24 49 75;
+  --c-lagoon: 28 28 30;
+  --glass: 28 28 30;
+  --c-green: 48 209 88;
+  --c-red: 255 105 97;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 @layer base {

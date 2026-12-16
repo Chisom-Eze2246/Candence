@@ -34,7 +34,11 @@ daily AI limit, habit cloud sync) was then rebuilt on top of it.
 ```
 api/plan.js                 Vercel serverless AI planner
 api/cron/checkins.js        push sender for morning check-ins and evening reflections
-public/                     favicon.svg, candence-og.svg, mindmate-mascot.jpg (logo), manifest, robots, sitemap, sw.js
+api/feedback-notify.js      emails each new feedback report (Resend), called by a DB trigger
+design/share-image.html     source for the link-share image public/candence-og.png
+public/                     favicon.svg (+ PNG icons: favicon-32, apple-touch-icon, icon-192/512,
+                            icon-maskable-512, badge-96 for push), candence-og.png, mindmate-mascot.jpg
+                            (in-app logo), manifest, robots, sitemap, sw.js
 supabase/cron_checkins.sql  pg_cron schedule that calls the push sender (paste CRON_SECRET first)
 supabase_schema.sql         full schema + RLS (idempotent; reconstructed from the app's queries)
 supabase/migrations/        incremental SQL to run in the Supabase SQL editor, oldest first
@@ -46,14 +50,23 @@ src/services/storage.ts     local workspace (localStorage per user), date/id hel
 src/services/aiCoach.ts     /api/plan client, fallback planner, coach chat text
 src/services/rhythm.ts      circadian windows from wake/sleep times, which check-in is due
 src/services/push.ts        service worker registration, push subscribe/unsubscribe
+src/services/outbox.ts      offline-safe saving: failed task/goal/habit writes wait in localStorage
+                            and retry (online, foreground, every 30 s, on load); SyncStatus shows it
+src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
 src/components/common/      Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
                             AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
                             DailyRhythmModal (Navbar bell / mobile menu), RhythmFields,
-                            FeedbackModal (Navbar speech-bubble / "Send feedback" in mobile menu)
+                            FeedbackModal, SettingsModal (Navbar gear / "Settings" in mobile menu:
+                            Appearance, daily rhythm, tour, feedback, legal, sign out, delete
+                            account), DeleteAccountModal, ResetPasswordModal (opens on the
+                            PASSWORD_RECOVERY auth event), SyncStatus
 src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
 ```
-Data flow: App holds one `UserState`, saved to localStorage on every change. Tasks, goals,
+Data flow: App holds one `UserState`, saved to localStorage on every change, but only once that
+account's own data is loaded (`stateOwner` ref), so the empty startup state never overwrites it.
+Cloud writes for tasks, goals and habits go through `services/outbox.ts` (import them from there,
+not from supabase.ts); a failed load keeps the device copy and pending changes are laid on top. Tasks, goals,
 milestones, habits (with check-ins in `habits.completed_dates`) and profile also sync to Supabase.
 If the `completed_dates` column is missing, habits still sync and check-ins stay on the device.
 Daily rhythm (wake/sleep, check-in times, timezone, tour_completed) lives on `profiles`; morning
@@ -62,6 +75,14 @@ opens when due while the app is open, or from `?checkin=morning|evening` (notifi
 Missing rhythm columns make `saveProfile` fall back to the base columns.
 Feedback reports go to the `feedback` table (insert-only for the signed-in user, 10 per hour by
 trigger; read them in the Supabase dashboard). Each build records its commit as VITE_APP_VERSION.
+Account deletion: Settings > Delete Account calls the `delete_my_account()` RPC (migration
+20261218), which deletes the caller's rows in every table and then their auth user; the app then
+clears that account's localStorage keys. A device holding a session for a deleted account clears
+its copy at startup (`getStartupUser`). Password reset: "Forgot password?" in the sign-in sheet
+sends a Supabase reset email that returns to the site root.
+Each new report is emailed: trigger `feedback_email_notify` (migration 20261217, needs CRON_SECRET
+pasted in) posts the row via pg_net to `/api/feedback-notify`, which sends it with Resend
+(env `RESEND_API_KEY`, `FEEDBACK_EMAIL`, optional `FEEDBACK_FROM`; Reply goes to the user).
 
 ## Commands (run from the project root)
 - Install: `npm install`
@@ -81,7 +102,10 @@ trigger; read them in the Supabase dashboard). Each build records its commit as 
 - The Gemini key stays server-side only.
 - Never commit `.env`, tokens or keys. Never paste secrets into chat.
 - Design: Apple-style (iOS/macOS Human Interface Guidelines), light and dark mode following the
-  system setting (no in-app theme switch). Token names in `tailwind.config.js` are kept from the
+  system setting by default; Settings > Appearance can force Light or Dark (`src/services/theme.ts`
+  sets `data-theme` on `<html>`, saved in localStorage `candence-theme`; `public/theme-init.js`
+  applies it before first paint, as an external file because the CSP blocks inline scripts).
+  Never use Tailwind `dark:` classes; colors come from the CSS variables, which handle both. Token names in `tailwind.config.js` are kept from the
   old theme but now point to CSS variables in `src/index.css`: parchment = grouped background,
   paper = card, ink = label, stone = secondary label, mist = fill (border-mist = separator),
   wine = system blue accent (text-wine uses a darker blue for contrast), violet = indigo,
@@ -98,7 +122,6 @@ trigger; read them in the Supabase dashboard). Each build records its commit as 
 
 ## Known gaps
 - Chat history lives in localStorage only.
-- New goals created in the Goals view get four starter milestones.
 - No URL routing beyond /privacy and /terms.
 - Task due-time reminders only fire while the app is open; only check-ins are pushed.
 - Push needs the VAPID keys, CRON_SECRET, service role key and the pg_cron job to be set up.

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Bell,
   MessageSquareText,
+  Settings,
   Calendar,
   CircleCheck,
   LayoutDashboard,
@@ -29,6 +30,7 @@ interface NavbarProps {
   onSignOut: () => void;
   onOpenRhythm?: () => void;
   onOpenFeedback?: () => void;
+  onOpenSettings?: () => void;
 }
 
 const NAV_ITEMS: { id: ViewId; label: string; icon: LucideIcon }[] = [
@@ -58,6 +60,7 @@ export const Navbar = ({
   onSignOut,
   onOpenRhythm,
   onOpenFeedback,
+  onOpenSettings,
 }: NavbarProps) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -150,14 +153,15 @@ export const Navbar = ({
               <Bell className="w-3.5 h-3.5" />
             </button>
           )}
-          {currentUser && onOpenFeedback && (
+          {onOpenSettings && (
             <button
-              onClick={onOpenFeedback}
-              title="Send feedback"
-              aria-label="Send feedback or report a problem"
+              data-tour="settings"
+              onClick={onOpenSettings}
+              title="Settings"
+              aria-label="Settings"
               className="hidden lg:inline-flex p-2 rounded-lg bg-paper border border-mist text-stone hover:text-wine hover:border-wine transition-all"
             >
-              <MessageSquareText className="w-3.5 h-3.5" />
+              <Settings className="w-3.5 h-3.5" />
             </button>
           )}
 
@@ -235,6 +239,18 @@ export const Navbar = ({
             >
               <MessageSquareText className="w-4 h-4" />
               <span>Send feedback</span>
+            </button>
+          )}
+          {onOpenSettings && (
+            <button
+              onClick={() => {
+                onOpenSettings();
+                setMobileOpen(false);
+              }}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-parchment transition-colors"
+            >
+              <Settings className="w-4 h-4" />
+              <span>Settings</span>
             </button>
           )}
           <div className="pt-3 border-t border-mist mt-2">

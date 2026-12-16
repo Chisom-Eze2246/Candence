@@ -28,6 +28,8 @@ export default {
         lilac: v('lilac'),
         lagoon: v('lagoon'),
         mist: v('mist'),
+        success: v('green'),
+        danger: v('red'),
       },
       // Blue and indigo text need slightly different shades than fills to keep 4.5:1 contrast.
       textColor: {

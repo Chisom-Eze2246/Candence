@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bug, Check, Lightbulb, MessageCircle, Send, X, type LucideIcon } from 'lucide-react';
 import { sendFeedback, type FeedbackKind } from '../../services/supabase';
+import { isDarkActive } from '../../services/theme';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -50,7 +51,7 @@ const deviceSummary = () => {
           ? 'Safari'
           : 'Other';
   const installed = window.matchMedia?.('(display-mode: standalone)').matches ? ', Home Screen app' : '';
-  const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? ', dark mode' : '';
+  const dark = isDarkActive() ? ', dark mode' : '';
   return `${os}, ${browser}, ${window.innerWidth}x${window.innerHeight}${installed}${dark}`;
 };
 
@@ -143,7 +144,7 @@ export const FeedbackModal = ({ isOpen, userId, email, page, onClose }: Feedback
 
         {status === 'sent' ? (
           <div className="py-6 text-center space-y-3">
-            <div className="mx-auto w-14 h-14 rounded-full bg-[#34c759] dark:bg-[#30d158] flex items-center justify-center">
+            <div className="mx-auto w-14 h-14 rounded-full bg-success flex items-center justify-center">
               <Check className="w-7 h-7 text-white" strokeWidth={3} />
             </div>
             <h3 className="text-lg font-semibold text-ink">Thanks for your feedback</h3>
@@ -229,7 +230,7 @@ export const FeedbackModal = ({ isOpen, userId, email, page, onClose }: Feedback
             </label>
 
             {error && (
-              <p role="alert" className="text-xs text-[#d70015] dark:text-[#ff6961]">
+              <p role="alert" className="text-xs text-danger">
                 {error}
               </p>
             )}

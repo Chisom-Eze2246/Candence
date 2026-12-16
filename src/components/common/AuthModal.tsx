@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import type { User } from '@supabase/supabase-js';
 import {
   isSupabaseConfigured,
+  sendPasswordReset,
   signInWithEmail,
   signInWithGoogle,
   signUpWithEmail,
@@ -45,12 +46,14 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [resetMode, setResetMode] = useState(false);
 
   if (!isOpen) return null;
   const configured = isSupabaseConfigured();
 
   const switchMode = (signUp: boolean) => {
     setIsSignUp(signUp);
+    setResetMode(false);
     setError(null);
     setSuccess(null);
   };
@@ -123,6 +126,37 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
     }
   };
 
+  const handleReset = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    if (!configured) {
+      setError('Cloud database not connected. Add your Supabase keys to enable live accounts.');
+      return;
+    }
+    if (!email.trim()) {
+      setError('Please enter the email address you signed up with.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error: err } = await sendPasswordReset(email.trim());
+      if (err) throw err;
+      setSuccess(
+        'If there is an account for that email, a reset link is on its way. Check your inbox and spam folder.',
+      );
+    } catch (err) {
+      const message = ((err as Error).message || '').toLowerCase();
+      setError(
+        message.includes('rate') || message.includes('seconds')
+          ? 'Too many reset emails in a short time. Please wait a minute and try again.'
+          : 'We could not send the reset email. Please try again in a moment.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleGoogle = async () => {
     setError(null);
     setSuccess(null);
@@ -171,15 +205,18 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
             <MascotAvatar size="md" />
           </div>
           <h3 className="text-2xl font-bold tracking-tight text-ink">
-            {isSignUp ? 'Create your account' : 'Welcome to Candence'}
+            {resetMode ? 'Reset your password' : isSignUp ? 'Create your account' : 'Welcome to Candence'}
           </h3>
           <p className="text-xs text-stone max-w-xs mx-auto">
-            {isSignUp
+            {resetMode
+              ? 'Enter your email and we will send you a link to choose a new password.'
+              : isSignUp
               ? 'Save your habits, routines, and AI coach history across devices.'
               : 'Sign in to access your personal life operating system.'}
           </p>
         </div>
 
+        {!resetMode && (
         <div className="grid grid-cols-2 p-1 rounded-xl bg-parchment border border-mist">
           <button type="button" onClick={() => switchMode(false)} className={tabClass(!isSignUp)}>
             Sign In
@@ -188,20 +225,56 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
             Create Account
           </button>
         </div>
+        )}
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-wine/10 border border-wine/20 flex items-start gap-2.5 text-xs text-wine">
+          <div role="alert" className="p-3.5 rounded-xl bg-danger/10 border border-danger/20 flex items-start gap-2.5 text-xs text-danger">
             <CircleAlert className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-relaxed">{error}</span>
           </div>
         )}
         {success && (
-          <div className="p-3.5 rounded-xl bg-lagoon/10 border border-lagoon/20 flex items-start gap-2.5 text-xs text-lagoon">
-            <CircleCheck className="w-4 h-4 shrink-0 mt-0.5" />
+          <div role="status" className="p-3.5 rounded-xl bg-success/10 border border-success/30 flex items-start gap-2.5 text-xs text-ink">
+            <CircleCheck className="w-4 h-4 shrink-0 mt-0.5 text-success" />
             <span className="leading-relaxed">{success}</span>
           </div>
         )}
 
+        {resetMode ? (
+          <form onSubmit={handleReset} className="space-y-4">
+            <div className="space-y-1">
+              <label htmlFor="auth-reset-email" className="text-xs text-stone flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5" />
+                <span>Email Address</span>
+              </label>
+              <input
+                id="auth-reset-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@domain.com"
+                className="w-full px-4 py-3 rounded-xl bg-parchment border border-mist text-sm text-ink focus:outline-none focus:border-wine transition-colors"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 px-4 rounded-xl font-semibold text-sm text-white bg-wine hover:opacity-90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {loading ? <span className="animate-pulse">Sending...</span> : <span>Send Reset Link</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode(false)}
+              className="w-full text-sm font-semibold text-wine hover:opacity-80"
+            >
+              Back to Sign In
+            </button>
+          </form>
+        ) : (
+        <>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">
             <label htmlFor="auth-email-input" className="text-xs text-stone flex items-center gap-1.5">
@@ -247,6 +320,21 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {!isSignUp && (
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetMode(true);
+                    setError(null);
+                    setSuccess(null);
+                  }}
+                  className="text-xs font-semibold text-wine hover:opacity-80"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
           </div>
           <button
             type="submit"
@@ -280,6 +368,8 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
           <GoogleLogo />
           <span>Continue with Google</span>
         </button>
+        </>
+        )}
 
         <div className="pt-2 text-center border-t border-mist">
           <p className="text-[12px] text-stone inline-flex items-center gap-1.5">

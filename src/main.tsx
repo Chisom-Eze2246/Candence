@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './index.css';
 import { registerServiceWorker } from './services/push';
+import { applyTheme, getThemePref } from './services/theme';
 
 /** Shows a reload screen instead of a blank page if anything crashes. */
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string }> {
@@ -36,6 +37,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 }
 
 registerServiceWorker();
+applyTheme(getThemePref());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

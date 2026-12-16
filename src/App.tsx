@@ -16,26 +16,34 @@ import type {
   ViewId,
 } from './types';
 import {
-  deleteGoal,
-  deleteHabit,
-  deleteTask,
   fetchCheckins,
   fetchGoals,
   fetchHabits,
   fetchProfile,
   fetchTasks,
-  getCurrentUser,
+  getStartupUser,
   habitCheckinsSyncEnabled,
+  deleteMyAccount,
   onAuthChange,
   saveProfile,
   signOut,
+  signOutLocal,
   syncCheckin,
+} from './services/supabase';
+import {
+  applyPending,
+  deleteGoal,
+  deleteHabit,
+  deleteTask,
+  flushOutbox,
   syncGoal,
   syncHabit,
   syncTask,
-} from './services/supabase';
+  watchPending,
+} from './services/outbox';
+import { SyncStatus } from './components/common/SyncStatus';
 import { generateCoachResponse } from './services/aiCoach';
-import { browserTimezone, loadState, makeId, nowTime, saveState, toLocalISODate, todayISO } from './services/storage';
+import { browserTimezone, clearLocalUserData, loadState, makeId, nowTime, saveState, toLocalISODate, todayISO } from './services/storage';
 import { dueCheckin, skipCheckinToday } from './services/rhythm';
 import { disablePush, syncPushForUser } from './services/push';
 import { Navbar } from './components/common/Navbar';
@@ -49,6 +57,9 @@ import { CheckInModal, type CheckInSaveExtras } from './components/common/CheckI
 import { DailyRhythmModal } from './components/common/DailyRhythmModal';
 import { GuidedTour, buildTourSteps } from './components/common/GuidedTour';
 import { FeedbackModal } from './components/common/FeedbackModal';
+import { SettingsModal } from './components/common/SettingsModal';
+import { ResetPasswordModal } from './components/common/ResetPasswordModal';
+import { DeleteAccountModal, type DeleteResult } from './components/common/DeleteAccountModal';
 import { LandingView } from './views/LandingView';
 
 const DashboardView = lazy(() => import('./views/DashboardView').then((m) => ({ default: m.DashboardView })));
@@ -109,6 +120,10 @@ const assistantMessage = (id: string, text: string): ChatMessage => ({
 export const App = () => {
   const [user, setUser] = useState<User | null>(null);
   const [state, setState] = useState<UserState>(() => loadState(null, null));
+  // Whose workspace `state` holds (null = signed-out guest). The local copy is only
+  // saved under an account once that account's own data is loaded, so the empty
+  // startup state can never overwrite it.
+  const stateOwner = useRef<string | null>(null);
   const [view, setView] = useState<ViewId>('landing');
   const [authOpen, setAuthOpen] = useState(false);
   const [aiPlannerOpen, setAiPlannerOpen] = useState(false);
@@ -117,12 +132,23 @@ export const App = () => {
   const [rhythmOpen, setRhythmOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   /** Check-in requested by a notification tap, opened once the workspace has loaded. */
   const pendingCheckin = useRef<CheckInKind | null>(takeCheckinParam());
   const [cloudLoaded, setCloudLoaded] = useState(false);
+  const [pendingSync, setPendingSync] = useState(0);
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
 
   /** Merge cloud data (tasks, goals, profile) into the local workspace after sign-in. */
   const loadCloudData = useCallback(async (u: User) => {
+    // Send anything saved while offline. Not awaited: what is still waiting is laid
+    // over the cloud data below, so the screen is right either way.
+    flushOutbox(u.id);
+    // Show this device's copy straight away (works offline); cloud data replaces it below.
+    stateOwner.current = u.id;
+    setState(loadState(u.id, u.email));
     try {
       const [tasks, goals, profile, cloudHabits, cloudCheckins] = await Promise.all([
         fetchTasks(u.id),
@@ -131,8 +157,16 @@ export const App = () => {
         fetchHabits(u.id),
         fetchCheckins(u.id),
       ]);
+      // Signed out (or the account turned out to be deleted) while loading: stop here.
+      if (stateOwner.current !== u.id) return;
       const local = loadState(u.id, u.email);
-      const hasData = tasks.length > 0 || goals.length > 0;
+      // A failed load (null) keeps this device's copy instead of showing an empty plan.
+      const merged = applyPending(u.id, {
+        tasks: tasks ?? local.tasks,
+        goals: goals ?? local.goals,
+        habits: cloudHabits ? mergeHabits(cloudHabits, local.habits, u.id) : local.habits,
+      });
+      const hasData = merged.tasks.length > 0 || merged.goals.length > 0;
       const onboarded = !!(profile?.onboardingCompleted || local.onboardingCompleted || hasData);
       setState({
         ...local,
@@ -140,9 +174,9 @@ export const App = () => {
         currentEnergy: profile?.preferredEnergy || local.currentEnergy,
         primaryFocus: profile?.primaryFocus || local.primaryFocus,
         onboardingCompleted: onboarded,
-        tasks,
-        goals,
-        habits: cloudHabits ? mergeHabits(cloudHabits, local.habits, u.id) : local.habits,
+        tasks: merged.tasks,
+        goals: merged.goals,
+        habits: merged.habits,
         checkins: cloudCheckins ? mergeCheckins(cloudCheckins, local.checkins) : local.checkins,
         wakeTime: profile?.wakeTime || local.wakeTime,
         sleepTime: profile?.sleepTime || local.sleepTime,
@@ -178,15 +212,28 @@ export const App = () => {
     if (path === 'privacy') setView('privacy');
     else if (path === 'terms') setView('terms');
 
-    getCurrentUser().then((u) => {
+    getStartupUser().then(async ({ user: u, deletedId }) => {
       if (u) {
         setUser(u);
         setView((v) => (v === 'landing' ? 'dashboard' : v));
         loadCloudData(u);
+        return;
+      }
+      // The account was deleted elsewhere: remove this device's copy and its session.
+      if (deletedId) {
+        stateOwner.current = null;
+        setUser(null);
+        setState(loadState(null, null));
+        setView('landing');
+        clearLocalUserData(deletedId);
+        await signOutLocal();
+        window.setTimeout(() => clearLocalUserData(deletedId), 0);
       }
     });
 
-    const sub = onAuthChange((u) => {
+    const sub = onAuthChange((u, event) => {
+      // Arrived from a password reset email: ask for the new password.
+      if (event === 'PASSWORD_RECOVERY') setResetPasswordOpen(true);
       setUser(u);
       if (u) {
         setAuthOpen(false);
@@ -197,6 +244,7 @@ export const App = () => {
         setCheckInKind(null);
         setTourOpen(false);
         setCloudLoaded(false);
+        stateOwner.current = null;
         setState(loadState(null, null));
         setView('landing');
       }
@@ -204,9 +252,48 @@ export const App = () => {
     return () => sub.unsubscribe();
   }, [loadCloudData]);
 
+  // Offline-safe saving: show what is waiting and retry it when possible.
+  useEffect(() => {
+    if (!user?.id) {
+      setPendingSync(0);
+      return;
+    }
+    const uid = user.id;
+    const stop = watchPending(uid, setPendingSync);
+    const retry = () => {
+      if (navigator.onLine !== false) flushOutbox(uid);
+    };
+    const goOnline = () => {
+      setOnline(true);
+      retry();
+    };
+    const goOffline = () => setOnline(false);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') retry();
+    };
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stop();
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id || pendingSync === 0) return;
+    const uid = user.id;
+    const timer = window.setInterval(() => {
+      if (navigator.onLine !== false) flushOutbox(uid);
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [user?.id, pendingSync]);
+
   // Keep a local copy of the workspace for this account.
   useEffect(() => {
-    saveState(state, user?.id);
+    if (stateOwner.current === (user?.id ?? null)) saveState(state, user?.id);
   }, [state, user]);
 
   /* ---------------- Daily check-ins ---------------- */
@@ -522,8 +609,32 @@ export const App = () => {
     setTourOpen(false);
     setCloudLoaded(false);
     setUser(null);
+    stateOwner.current = null;
     setState(loadState(null, null));
     setView('landing');
+  };
+
+  const handleDeleteAccount = async (): Promise<DeleteResult> => {
+    const uid = user?.id;
+    if (!uid) return 'failed';
+    // Unsubscribe this device from notifications while the session still works.
+    await disablePush(uid).catch(() => undefined);
+    const result = await deleteMyAccount();
+    if (result !== 'deleted') return result;
+    await signOutLocal();
+    setDeleteOpen(false);
+    setOnboardingOpen(false);
+    setCheckInKind(null);
+    setTourOpen(false);
+    setCloudLoaded(false);
+    setUser(null);
+    stateOwner.current = null;
+    setState(loadState(null, null));
+    setView('landing');
+    clearLocalUserData(uid);
+    // Clear again after React has saved the final state, in case it wrote the old key.
+    setTimeout(() => clearLocalUserData(uid), 0);
+    return result;
   };
 
   const inWorkspace = !!user && !PUBLIC_VIEWS.includes(view);
@@ -540,6 +651,7 @@ export const App = () => {
         onSignOut={handleSignOut}
         onOpenRhythm={() => setRhythmOpen(true)}
         onOpenFeedback={() => setFeedbackOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
       <main className="flex-1 pb-24 sm:pb-0">
@@ -664,6 +776,33 @@ export const App = () => {
         email={user?.email}
         page={view}
         onClose={() => setFeedbackOpen(false)}
+      />
+      {user && (
+        <SyncStatus
+          pending={pendingSync}
+          online={online}
+          onRetry={() => flushOutbox(user.id)}
+          raised={inWorkspace}
+        />
+      )}
+      <ResetPasswordModal isOpen={resetPasswordOpen} onClose={() => setResetPasswordOpen(false)} />
+      <SettingsModal
+        isOpen={settingsOpen}
+        user={user}
+        onClose={() => setSettingsOpen(false)}
+        onOpenRhythm={() => setRhythmOpen(true)}
+        onReplayTour={replayTour}
+        onOpenFeedback={() => setFeedbackOpen(true)}
+        onOpenPrivacy={() => navigate('privacy')}
+        onOpenTerms={() => navigate('terms')}
+        onSignOut={handleSignOut}
+        onDeleteAccount={() => setDeleteOpen(true)}
+      />
+      <DeleteAccountModal
+        isOpen={deleteOpen}
+        email={user?.email}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={handleDeleteAccount}
       />
       <GuidedTour
         isOpen={tourOpen}

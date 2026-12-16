@@ -95,7 +95,8 @@ const goalToRow = (g: Goal, userId: string): Row => ({
 /* Tasks                                                               */
 /* ------------------------------------------------------------------ */
 
-export const fetchTasks = async (userId: string): Promise<Task[]> => {
+/** Returns the user's tasks, or null if they could not be loaded (keep local ones then). */
+export const fetchTasks = async (userId: string): Promise<Task[] | null> => {
   if (!supabase || !userId) return [];
   try {
     const { data, error } = await supabase
@@ -105,27 +106,32 @@ export const fetchTasks = async (userId: string): Promise<Task[]> => {
       .order('created_at', { ascending: false });
     if (error) {
       console.warn('Failed to fetch tasks from Supabase:', error.message);
-      return [];
+      return null;
     }
     return (data || []).map(taskFromRow);
   } catch (err) {
     console.warn('Fetch tasks error:', err);
-    return [];
+    return null;
   }
 };
 
-export const syncTask = async (task: Task, userId: string): Promise<void> => {
-  if (!supabase || !userId) return;
+/* Writes below return true when saved (or there is no cloud), false when the
+   write failed and should be retried; see services/outbox.ts. */
+
+export const syncTask = async (task: Task, userId: string): Promise<boolean> => {
+  if (!supabase || !userId) return true;
   try {
     const { error } = await supabase.from('tasks').upsert(taskToRow(task, userId));
     if (error) console.warn('Failed to sync task to Supabase:', error.message);
+    return !error;
   } catch (err) {
     console.warn('Failed to sync task to Supabase:', err);
+    return false;
   }
 };
 
-export const deleteTask = async (taskId: string, userId: string): Promise<void> => {
-  if (!supabase || !userId) return;
+export const deleteTask = async (taskId: string, userId: string): Promise<boolean> => {
+  if (!supabase || !userId) return true;
   try {
     const { error } = await supabase
       .from('tasks')
@@ -133,8 +139,10 @@ export const deleteTask = async (taskId: string, userId: string): Promise<void> 
       .eq('id', taskId)
       .eq('user_id', userId);
     if (error) console.warn('Failed to delete task from Supabase:', error.message);
+    return !error;
   } catch (err) {
     console.warn('Failed to delete task from Supabase:', err);
+    return false;
   }
 };
 
@@ -142,10 +150,11 @@ export const deleteTask = async (taskId: string, userId: string): Promise<void> 
 /* Goals and milestones                                                */
 /* ------------------------------------------------------------------ */
 
-export const fetchGoals = async (userId: string): Promise<Goal[]> => {
+/** Returns the user's goals, or null if they could not be loaded (keep local ones then). */
+export const fetchGoals = async (userId: string): Promise<Goal[] | null> => {
   if (!supabase || !userId) return [];
   try {
-    const [{ data: goals, error }, { data: milestones }] = await Promise.all([
+    const [{ data: goals, error }, { data: milestones, error: mError }] = await Promise.all([
       supabase
         .from('goals')
         .select('*')
@@ -153,22 +162,25 @@ export const fetchGoals = async (userId: string): Promise<Goal[]> => {
         .order('created_at', { ascending: false }),
       supabase.from('milestones').select('*').eq('user_id', userId),
     ]);
-    if (error) {
-      console.warn('Failed to fetch goals from Supabase:', error.message);
-      return [];
+    if (error || mError) {
+      console.warn('Failed to fetch goals from Supabase:', (error || mError)?.message);
+      return null;
     }
     return (goals || []).map((g) => goalFromRow(g, milestones || []));
   } catch (err) {
     console.warn('Fetch goals error:', err);
-    return [];
+    return null;
   }
 };
 
-export const syncGoal = async (goal: Goal, userId: string): Promise<void> => {
-  if (!supabase || !userId) return;
+export const syncGoal = async (goal: Goal, userId: string): Promise<boolean> => {
+  if (!supabase || !userId) return true;
   try {
     const { error } = await supabase.from('goals').upsert(goalToRow(goal, userId));
-    if (error) console.warn('Failed to sync goal to Supabase:', error.message);
+    if (error) {
+      console.warn('Failed to sync goal to Supabase:', error.message);
+      return false;
+    }
     if (goal.milestones && goal.milestones.length > 0) {
       const rows = goal.milestones.map((m) => ({
         id: m.id,
@@ -178,20 +190,32 @@ export const syncGoal = async (goal: Goal, userId: string): Promise<void> => {
         completed: m.completed,
       }));
       const { error: mErr } = await supabase.from('milestones').upsert(rows);
-      if (mErr) console.warn('Failed to sync milestones to Supabase:', mErr.message);
+      if (mErr) {
+        console.warn('Failed to sync milestones to Supabase:', mErr.message);
+        return false;
+      }
     }
+    return true;
   } catch (err) {
     console.warn('Failed to sync goal to Supabase:', err);
+    return false;
   }
 };
 
-export const deleteGoal = async (goalId: string, userId: string): Promise<void> => {
-  if (!supabase || !userId) return;
+export const deleteGoal = async (goalId: string, userId: string): Promise<boolean> => {
+  if (!supabase || !userId) return true;
   try {
-    await supabase.from('milestones').delete().eq('goal_id', goalId).eq('user_id', userId);
-    await supabase.from('goals').delete().eq('id', goalId).eq('user_id', userId);
+    const { error: mErr } = await supabase.from('milestones').delete().eq('goal_id', goalId).eq('user_id', userId);
+    if (mErr) {
+      console.warn('Failed to delete milestones from Supabase:', mErr.message);
+      return false;
+    }
+    const { error } = await supabase.from('goals').delete().eq('id', goalId).eq('user_id', userId);
+    if (error) console.warn('Failed to delete goal from Supabase:', error.message);
+    return !error;
   } catch (err) {
     console.warn('Failed to delete goal from Supabase:', err);
+    return false;
   }
 };
 
@@ -241,8 +265,8 @@ export const fetchHabits = async (userId: string): Promise<Habit[] | null> => {
 /** True once we know check-in dates are stored in the cloud. */
 export const habitCheckinsSyncEnabled = () => !habitDatesColumnMissing;
 
-export const syncHabit = async (habit: Habit, userId: string): Promise<void> => {
-  if (!supabase || !userId) return;
+export const syncHabit = async (habit: Habit, userId: string): Promise<boolean> => {
+  if (!supabase || !userId) return true;
   const row: Row = {
     id: habit.id,
     user_id: userId,
@@ -258,22 +282,24 @@ export const syncHabit = async (habit: Habit, userId: string): Promise<void> => 
       const { error } = await supabase
         .from('habits')
         .upsert({ ...row, completed_dates: habit.completedDates });
-      if (!error) return;
+      if (!error) return true;
       if (!isMissingColumn(error)) {
         console.warn('Failed to sync habit to Supabase:', error.message);
-        return;
+        return false;
       }
       habitDatesColumnMissing = true;
     }
     const { error } = await supabase.from('habits').upsert(row);
     if (error) console.warn('Failed to sync habit to Supabase:', error.message);
+    return !error;
   } catch (err) {
     console.warn('Failed to sync habit to Supabase:', err);
+    return false;
   }
 };
 
-export const deleteHabit = async (habitId: string, userId: string): Promise<void> => {
-  if (!supabase || !userId) return;
+export const deleteHabit = async (habitId: string, userId: string): Promise<boolean> => {
+  if (!supabase || !userId) return true;
   try {
     const { error } = await supabase
       .from('habits')
@@ -281,8 +307,10 @@ export const deleteHabit = async (habitId: string, userId: string): Promise<void
       .eq('id', habitId)
       .eq('user_id', userId);
     if (error) console.warn('Failed to delete habit from Supabase:', error.message);
+    return !error;
   } catch (err) {
     console.warn('Failed to delete habit from Supabase:', err);
+    return false;
   }
 };
 
@@ -496,6 +524,39 @@ export const signInWithGoogle = () =>
     },
   });
 
+/** Emails a password reset link that brings the person back to the app. */
+export const sendPasswordReset = (email: string) =>
+  requireClient().auth.resetPasswordForEmail(email, {
+    redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+  });
+
+export const updatePassword = (password: string) =>
+  requireClient().auth.updateUser({ password });
+
+/**
+ * Permanently deletes the signed-in account and all of its cloud data
+ * (RPC from supabase/migrations/20261218_delete_account.sql).
+ */
+export const deleteMyAccount = async (): Promise<'deleted' | 'unavailable' | 'failed'> => {
+  if (!supabase) return 'unavailable';
+  try {
+    const { error } = await supabase.rpc('delete_my_account');
+    if (!error) return 'deleted';
+    console.warn('Delete account failed:', error.message);
+    return error.code === 'PGRST202' || /could not find the function/i.test(error.message)
+      ? 'unavailable'
+      : 'failed';
+  } catch (err) {
+    console.warn('Delete account failed:', err);
+    return 'failed';
+  }
+};
+
+/** Clears this browser's copy of the session after the account is gone. */
+export const signOutLocal = async () => {
+  if (supabase) await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+};
+
 export const signOut = async () => {
   if (supabase) await supabase.auth.signOut();
 };
@@ -506,10 +567,35 @@ export const getCurrentUser = async (): Promise<User | null> => {
   return data?.user || null;
 };
 
-export const onAuthChange = (callback: (user: User | null) => void) => {
+/**
+ * The signed-in user at startup. If this browser still held a session for an account
+ * that no longer exists (deleted on another device), also returns that account's id so
+ * its local copy can be cleared. Only the server saying "user not found" counts: being
+ * offline never does.
+ */
+export const getStartupUser = async (): Promise<{ user: User | null; deletedId: string | null }> => {
+  if (!supabase) return { user: null, deletedId: null };
+  try {
+    // Read the stored session first: the auth client drops it once the server rejects it.
+    const { data: sessionData } = await supabase.auth.getSession();
+    const storedId = sessionData?.session?.user?.id || null;
+    const { data, error } = await supabase.auth.getUser();
+    if (data?.user) return { user: data.user, deletedId: null };
+    const code = (error as { code?: string } | null)?.code;
+    const gone =
+      !!error &&
+      (code === 'user_not_found' ||
+        /user from sub claim in jwt does not exist|user not found/i.test(error.message));
+    return { user: null, deletedId: gone ? storedId : null };
+  } catch {
+    return { user: null, deletedId: null };
+  }
+};
+
+export const onAuthChange = (callback: (user: User | null, event: string) => void) => {
   if (!supabase) return { unsubscribe: () => {} };
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-    callback(session?.user || null);
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    callback(session?.user || null, event);
   });
   return { unsubscribe: () => data?.subscription.unsubscribe() };
 };

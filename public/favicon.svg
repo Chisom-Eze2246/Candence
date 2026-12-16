@@ -1,6 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="16" fill="#421d24"/>
-  <!-- Elegant Candence Monogram C with rhythm dot -->
-  <path d="M42 22.5C39.5 19.5 35.5 18 31 18C22.5 18 16 24.2 16 32C16 39.8 22.5 46 31 46C35.8 46 39.8 44.2 42.5 41" stroke="#f2f0eb" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-  <circle cx="43" cy="22" r="3" fill="#d4c7ff"/>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#3d9bff"/><stop offset="0.55" stop-color="#0a6cff"/><stop offset="1" stop-color="#4b3fd8"/></linearGradient>
+  <radialGradient id="gloss" cx="0.3" cy="0.08" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4e9ff"/></linearGradient>
+  <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ffb020"/></linearGradient>
+</defs>
+<rect width="64" height="64" rx="14.5" fill="url(#bg)"/>
+<rect width="64" height="64" rx="14.5" fill="url(#gloss)"/>
+<rect x="0.5" y="0.5" width="63" height="63" rx="14" fill="none" stroke="#fff" stroke-opacity="0.18"/>
+<path d="M40.31 21.36A13.5 13.5 0 1 0 40.31 42.64" fill="none" stroke="url(#ink)" stroke-width="6.2" stroke-linecap="round"/>
+  <circle cx="44.84" cy="27.83" r="3.90" fill="url(#sun)"/>
 </svg>
