@@ -723,12 +723,15 @@ export const App = () => {
         </Suspense>
       </main>
 
-      <FloatingCoachWidget
-        state={state}
-        onSendMessage={sendMessage}
-        onNavigateToCoach={() => navigate('coach')}
-        raised={inWorkspace}
-      />
+      {/* Not on the Coach screen itself, where it covered the send button. */}
+      {view !== 'coach' && (
+        <FloatingCoachWidget
+          state={state}
+          onSendMessage={sendMessage}
+          onNavigateToCoach={() => navigate('coach')}
+          raised={inWorkspace}
+        />
+      )}
       {inWorkspace && <MobileBottomNav currentView={view} onNavigate={navigate} />}
       <AuthModal
         isOpen={authOpen}

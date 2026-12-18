@@ -9,7 +9,7 @@ import {
   signInWithGoogle,
   signUpWithEmail,
 } from '../../services/supabase';
-import { MascotAvatar } from './MascotAvatar';
+import { AppIcon } from './AppIcon';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -202,7 +202,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess }: AuthModalProps) =>
 
         <div className="text-center space-y-3">
           <div className="flex justify-center">
-            <MascotAvatar size="md" />
+            <AppIcon size="md" />
           </div>
           <h3 className="text-2xl font-bold tracking-tight text-ink">
             {resetMode ? 'Reset your password' : isSignUp ? 'Create your account' : 'Welcome to Candence'}

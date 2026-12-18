@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import type { EnergyLevel, ViewId } from '../../types';
-import { MascotAvatar } from './MascotAvatar';
+import { AppIcon } from './AppIcon';
 
 interface NavbarProps {
   currentView: ViewId;
@@ -72,11 +72,13 @@ export const Navbar = ({
   return (
     <header className="sticky top-0 z-50 w-full glass border-b border-mist/70">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div
+        <button
+          type="button"
           onClick={() => go('landing')}
-          className="flex items-center gap-2.5 cursor-pointer group select-none"
+          aria-label="Candence home"
+          className="flex items-center gap-2.5 cursor-pointer group select-none text-left rounded-xl"
         >
-          <MascotAvatar size="sm" />
+          <AppIcon size="sm" />
           <div>
             <span className="font-semibold text-base tracking-tight text-ink group-hover:text-wine transition-colors">
               Candence
@@ -85,7 +87,7 @@ export const Navbar = ({
               Your Personal Life OS
             </p>
           </div>
-        </div>
+        </button>
 
         <nav className="hidden lg:flex items-center gap-0.5 p-1 rounded-pill bg-mist/70">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (

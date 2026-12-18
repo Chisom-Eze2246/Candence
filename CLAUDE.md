@@ -53,7 +53,7 @@ src/services/push.ts        service worker registration, push subscribe/unsubscr
 src/services/outbox.ts      offline-safe saving: failed task/goal/habit writes wait in localStorage
                             and retry (online, foreground, every 30 s, on load); SyncStatus shows it
 src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
-src/components/common/      Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
+src/components/common/      AppIcon, Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
                             AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
                             DailyRhythmModal (Navbar bell / mobile menu), RhythmFields,
@@ -114,7 +114,9 @@ pasted in) posts the row via pg_net to `/api/feedback-notify`, which sends it wi
   reach 4.5:1 in both modes; recheck when changing colors. Frosted `.glass` only for navigation
   and controls, never behind body text. Modals are bottom sheets on phones (`sheet-in`,
   `sheet-grabber`). Overlays use bg-black/40, never bg-ink (ink turns white in dark mode).
-  Mascot image used for logo, avatar and widget.
+  Branding: the app icon (`AppIcon`, public/favicon.svg) is the logo in the top bar, sign-in,
+  onboarding and footer. The mascot (`MascotAvatar`) is only for the AI coach: Coach view, floating
+  coach widget (hidden on the Coach view), landing coach card, check-ins and the dashboard greeting.
 - Dates: use `todayISO()` / `toLocalISODate()` from storage.ts (local time), never
   `toISOString().split('T')[0]` (UTC, wrong day near midnight).
 - Schema changes go in `supabase_schema.sql` and must be applied in Supabase before deploying code

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { EnergyLevel, ViewId } from '../types';
 import { MascotAvatar } from '../components/common/MascotAvatar';
+import { AppIcon } from '../components/common/AppIcon';
 
 interface LandingViewProps {
   onLaunchApp: () => void;
@@ -274,7 +275,7 @@ export const LandingView = ({ onLaunchApp, onNavigate }: LandingViewProps) => {
       <footer className="border-t border-mist py-10 bg-parchment">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <MascotAvatar size="xs" />
+            <AppIcon size="xs" />
             <span className="font-semibold text-ink text-sm">Candence</span>
             <span className="text-stone text-xs">© 2026 AI Life Operating System</span>
           </div>

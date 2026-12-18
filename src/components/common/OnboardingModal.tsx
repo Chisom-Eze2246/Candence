@@ -6,7 +6,7 @@ import { generatePlan } from '../../services/aiCoach';
 import { browserTimezone, todayISO } from '../../services/storage';
 import { RhythmFields } from './RhythmFields';
 import { pickRhythm } from './DailyRhythmModal';
-import { MascotAvatar } from './MascotAvatar';
+import { AppIcon } from './AppIcon';
 import { PRIORITY_BADGE } from './AIPlanModal';
 
 export interface OnboardingResult {
@@ -164,7 +164,7 @@ export const OnboardingModal = ({
         <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <MascotAvatar size="sm" />
+            <AppIcon size="sm" />
             <div>
               <span className="block whitespace-nowrap text-[12px] font-semibold uppercase tracking-wider text-wine">
                 Welcome Setup · Step {step} of 4
