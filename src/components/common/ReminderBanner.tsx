@@ -8,6 +8,8 @@ interface ReminderBannerProps {
   tasks: Task[];
   onToggleTask: (id: string) => void;
   onOpenPlanner: () => void;
+  /** Keep sending alerts but show nothing (Today and Coach have their own "up next"). */
+  quiet?: boolean;
 }
 
 /** How long before a task's due time it counts as "starting soon". */
@@ -71,7 +73,7 @@ const describe = ({ kind, minutes }: Reminder) => {
   return `${hours} hr${hours > 1 ? 's' : ''} overdue`;
 };
 
-export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderBannerProps) => {
+export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner, quiet = false }: ReminderBannerProps) => {
   const [now, setNow] = useState(() => new Date());
   const [dismissed, setDismissed] = useState<string[]>(() => readIds(dismissedKey()));
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() =>
@@ -101,7 +103,9 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderB
     writeIds(notifiedKey(), [...notified, ...fresh.map((r) => r.task.id)]);
   }, [reminders, permission]);
 
-  if (reminders.length === 0) return null;
+  // On screen, only what's starting soon or just slipped (older ones live on Today).
+  const onScreen = reminders.filter((r) => r.kind === 'soon' || r.minutes <= 60);
+  if (quiet || onScreen.length === 0) return null;
 
   const dismiss = (id: string) => {
     const next = [...dismissed, id];
@@ -114,21 +118,21 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderB
     setPermission(await Notification.requestPermission());
   };
 
-  const shown = reminders.slice(0, MAX_SHOWN);
-  const hidden = reminders.length - shown.length;
+  const shown = onScreen.slice(0, MAX_SHOWN);
+  const hidden = onScreen.length - shown.length;
 
   return (
     <section
       aria-label="Task reminders"
       aria-live="polite"
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4"
+      className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-4"
     >
       <div className="bg-paper border border-mist rounded-2xl p-3 sm:p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-wine">
             <BellRing className="w-4 h-4" />
             <span>
-              {reminders.length === 1 ? '1 task needs you' : `${reminders.length} tasks need you`}
+              {onScreen.length === 1 ? 'Coming up' : `${onScreen.length} tasks coming up`}
             </span>
           </div>
           {permission === 'default' && (
@@ -163,17 +167,17 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner }: ReminderB
               <button
                 onClick={() => onToggleTask(r.task.id)}
                 aria-label={`Mark "${r.task.title}" as done`}
-                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-wine text-white text-[12px] font-medium hover:opacity-90"
+                className="shrink-0 inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg bg-wine text-white text-[12px] font-semibold hover:opacity-90"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Done</span>
+                <span>Done</span>
               </button>
               <button
                 onClick={() => dismiss(r.task.id)}
                 aria-label={`Dismiss reminder for "${r.task.title}"`}
-                className="shrink-0 p-1.5 rounded-lg text-stone hover:text-ink hover:bg-mist"
+                className="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg text-stone hover:text-ink hover:bg-mist"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             </li>
           ))}

@@ -174,47 +174,47 @@ export const GuidedTour = ({ isOpen, steps, onFinish }: GuidedTourProps) => {
   );
 };
 
-/** The tour shown after the welcome setup, and from Daily rhythm > Replay the app tour. */
+/** The tour shown after the welcome setup, and from Settings > Replay the app tour. */
 export const buildTourSteps = (name: string, morningTime: string, morningOn: boolean): TourStep[] => [
   {
     targets: [],
     title: `Welcome to Candence, ${name}!`,
-    body: "Here's a one-minute tour of your new workspace. You can replay it any time from Daily rhythm.",
+    body: "Here's a one-minute tour. You can replay it any time from Settings.",
   },
   {
     targets: ['ai-plan'],
-    title: 'Plan with AI',
-    body: 'Type a goal or describe your day. Candence proposes tasks, and nothing is saved until you approve them.',
-  },
-  {
-    targets: ['nav-plan', 'menu'],
-    title: 'Your Planner',
-    body: 'Every task by day, plus Circadian Windows that sort your work by the energy it needs.',
-  },
-  {
-    targets: ['nav-goals', 'menu'],
-    title: 'Goals',
-    body: 'Break big goals into steps. The progress bar fills as you finish the tasks linked to it.',
-  },
-  {
-    targets: ['nav-habits', 'menu'],
-    title: 'Habits',
-    body: 'Check in each day and watch your streaks grow.',
+    title: 'Plan my day',
+    body: 'Type a goal or describe your day. Candence suggests tasks, and nothing is saved until you say yes.',
   },
   {
     targets: ['energy'],
     title: 'Your energy',
-    body: 'Tell Candence how you feel. Low energy? Deep work moves later. High energy? Tackle the hard things first.',
+    body: 'Tell Candence how you feel today. Low energy? Start with easy tasks. High energy? Do the hard things first.',
   },
   {
-    targets: ['coach-widget'],
-    title: 'Ask Candence',
-    body: 'Your AI coach is always one tap away, for a quick plan or a nudge when you feel stuck.',
+    targets: ['nav-plan'],
+    title: 'Planner',
+    body: 'All your tasks: today, coming up, and sorted by how much energy they take.',
   },
   {
-    targets: ['rhythm', 'menu'],
-    title: 'Daily rhythm and Settings',
-    body: 'Change your wake and sleep times, check-ins and phone notifications here. Settings also has Appearance (light or dark) and Send feedback.',
+    targets: ['nav-goals'],
+    title: 'Goals',
+    body: 'Break big goals into small steps. The progress bar fills as you finish them.',
+  },
+  {
+    targets: ['nav-habits'],
+    title: 'Habits',
+    body: 'Tap each day you did it and watch your streak grow.',
+  },
+  {
+    targets: ['coach-widget', 'nav-coach'],
+    title: 'Your coach',
+    body: 'Ask for a quick plan, help with a goal, or a nudge when you feel stuck.',
+  },
+  {
+    targets: ['rhythm', 'settings'],
+    title: 'Settings',
+    body: 'Change your wake and sleep times, check-ins and phone notifications. Settings also has light or dark mode, feedback and sign out.',
   },
   {
     targets: [],

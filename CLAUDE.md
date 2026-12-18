@@ -36,6 +36,7 @@ api/plan.js                 Vercel serverless AI planner
 api/cron/checkins.js        push sender for morning check-ins and evening reflections
 api/feedback-notify.js      emails each new feedback report (Resend), called by a DB trigger
 design/share-image.html     source for the link-share image public/candence-og.png
+public/screens/             real app screenshots (WebP) used on the landing page; regenerate when screens change
 public/                     favicon.svg (+ PNG icons: favicon-32, apple-touch-icon, icon-192/512,
                             icon-maskable-512, badge-96 for push), candence-og.png, mindmate-mascot.jpg
                             (in-app logo), manifest, robots, sitemap, sw.js
@@ -52,8 +53,9 @@ src/services/rhythm.ts      circadian windows from wake/sleep times, which check
 src/services/push.ts        service worker registration, push subscribe/unsubscribe
 src/services/outbox.ts      offline-safe saving: failed task/goal/habit writes wait in localStorage
                             and retry (online, foreground, every 30 s, on load); SyncStatus shows it
+src/services/goals.ts       goalProgress(): one progress number for a goal (linked tasks + steps)
 src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
-src/components/common/      AppIcon, Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
+src/components/common/      AppIcon, TaskRow (the one task row used by Today and Planner), Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
                             AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
                             DailyRhythmModal (Navbar bell / mobile menu), RhythmFields,
@@ -117,6 +119,12 @@ pasted in) posts the row via pg_net to `/api/feedback-notify`, which sends it wi
   Branding: the app icon (`AppIcon`, public/favicon.svg) is the logo in the top bar, sign-in,
   onboarding and footer. The mascot (`MascotAvatar`) is only for the AI coach: Coach view, floating
   coach widget (hidden on the Coach view), landing coach card, check-ins and the dashboard greeting.
+- Plain words in all copy: no jargon ("deep work", "circadian", "calibrate", "life OS", "action items").
+  Section names are Today, Planner, Goals, Habits, Coach; energy levels are High, Steady, Low;
+  goal milestones are called "steps". Show dates with `relativeDay()` / `formatShortDate()`, never raw ISO.
+- Today (DashboardView) is the home screen for signed-in users: "Up next" first, then the day by
+  morning/afternoon/evening. Phones: top bar is logo + Settings only, sections are in the bottom tab bar
+  (below md); the floating coach widget is md+ only; the reminder banner is hidden on Today and Coach.
 - Dates: use `todayISO()` / `toLocalISODate()` from storage.ts (local time), never
   `toISOString().split('T')[0]` (UTC, wrong day near midnight).
 - Schema changes go in `supabase_schema.sql` and must be applied in Supabase before deploying code

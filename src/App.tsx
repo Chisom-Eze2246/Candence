@@ -43,7 +43,7 @@ import {
 } from './services/outbox';
 import { SyncStatus } from './components/common/SyncStatus';
 import { generateCoachResponse } from './services/aiCoach';
-import { browserTimezone, clearLocalUserData, loadState, makeId, nowTime, saveState, toLocalISODate, todayISO } from './services/storage';
+import { browserTimezone, clearLocalUserData, currentStreak, loadState, makeId, nowTime, saveState, toLocalISODate, todayISO } from './services/storage';
 import { dueCheckin, skipCheckinToday } from './services/rhythm';
 import { disablePush, syncPushForUser } from './services/push';
 import { Navbar } from './components/common/Navbar';
@@ -135,6 +135,7 @@ export const App = () => {
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [newTaskWanted, setNewTaskWanted] = useState(false);
   /** Check-in requested by a notification tap, opened once the workspace has loaded. */
   const pendingCheckin = useRef<CheckInKind | null>(takeCheckinParam());
   const [cloudLoaded, setCloudLoaded] = useState(false);
@@ -428,16 +429,35 @@ export const App = () => {
   };
 
   /** Re-slot tasks into energy windows: high from 09:00, medium from 13:30, low from 18:00. */
+  /**
+   * "Arrange my day": gives today's unfinished tasks a time that suits the energy they
+   * take (hard ones first, easy ones in the evening), one after another with short breaks.
+   * Other days, finished tasks and anything already in the past stay as they are.
+   */
   const autoBalance = () => {
     setState((s) => {
-      const slot = (tasks: Task[], startHour: number, minutes: string) =>
-        tasks.map((t, i) => ({ ...t, time: `${String(startHour + i).padStart(2, '0')}:${minutes}` }));
-      const tasks = [
-        ...slot(s.tasks.filter((t) => t.energy === 'high'), 9, '00'),
-        ...slot(s.tasks.filter((t) => t.energy === 'medium'), 13, '30'),
-        ...slot(s.tasks.filter((t) => t.energy === 'low'), 18, '00'),
-      ];
-      if (user?.id) tasks.forEach((t) => syncTask(t, user.id));
+      const today = todayISO();
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const nextQuarter = Math.ceil((nowMins + 5) / 15) * 15;
+      const starts: Record<EnergyLevel, number> = { high: 9 * 60, medium: 13 * 60 + 30, low: 18 * 60 };
+      const order: EnergyLevel[] = ['high', 'medium', 'low'];
+      const todo = s.tasks
+        .filter((t) => !t.completed && (!t.dueDate || t.dueDate === today))
+        .sort((a, b) => order.indexOf(a.energy || 'medium') - order.indexOf(b.energy || 'medium'));
+      if (todo.length === 0) return s;
+      const changed = new Map<string, Task>();
+      let cursor = 0;
+      for (const t of todo) {
+        const startOfWindow = Math.max(starts[t.energy || 'medium'], nextQuarter);
+        cursor = Math.max(cursor, startOfWindow);
+        const at = Math.min(cursor, 23 * 60 + 30);
+        const hhmm = `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
+        changed.set(t.id, { ...t, time: hhmm, dueTime: hhmm, dueDate: today });
+        cursor = at + (t.durationMinutes || 30) + 15;
+      }
+      const tasks = s.tasks.map((t) => changed.get(t.id) || t);
+      if (user?.id) changed.forEach((t) => syncTask(t, user.id));
       return { ...s, tasks };
     });
   };
@@ -453,7 +473,7 @@ export const App = () => {
         const completedDates = done
           ? h.completedDates.filter((d) => d !== date)
           : [...h.completedDates, date];
-        const streak = done ? Math.max(0, h.streak - 1) : h.streak + 1;
+        const streak = currentStreak(completedDates);
         const updated = { ...h, completedDates, streak, bestStreak: Math.max(h.bestStreak, streak) };
         if (user?.id) syncHabit(updated, user.id);
         return updated;
@@ -644,28 +664,25 @@ export const App = () => {
       <Navbar
         currentView={view}
         onNavigate={navigate}
-        currentEnergy={state.currentEnergy}
-        onEnergyChange={setEnergy}
         currentUser={user}
         onOpenAuth={() => setAuthOpen(true)}
-        onSignOut={handleSignOut}
         onOpenRhythm={() => setRhythmOpen(true)}
-        onOpenFeedback={() => setFeedbackOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <main className="flex-1 pb-24 sm:pb-0">
+      <main className="flex-1 pb-28 md:pb-0">
         {inWorkspace && (
           <ReminderBanner
             tasks={state.tasks}
             onToggleTask={toggleTask}
             onOpenPlanner={() => navigate('plan')}
+            quiet={view === 'dashboard' || view === 'coach'}
           />
         )}
         <Suspense
           fallback={
             <div className="min-h-[60vh] bg-parchment flex items-center justify-center p-8">
-              <span className="text-xs text-stone tracking-wide">Loading workspace...</span>
+              <span className="text-xs text-stone tracking-wide">Loading...</span>
             </div>
           }
         >
@@ -684,7 +701,10 @@ export const App = () => {
               onCheckHabit={(id) => toggleHabitDate(id, todayISO())}
               onSetEnergy={setEnergy}
               onNavigate={navigate}
-              onOpenNewTask={() => navigate('plan')}
+              onOpenNewTask={() => {
+                setNewTaskWanted(true);
+                navigate('plan');
+              }}
               onOpenAIPlanner={() => setAiPlannerOpen(true)}
             />
           )}
@@ -697,6 +717,8 @@ export const App = () => {
               onDeleteTask={removeTask}
               onAutoBalance={autoBalance}
               onOpenAIPlanner={() => setAiPlannerOpen(true)}
+              openNewTask={newTaskWanted}
+              onNewTaskOpened={() => setNewTaskWanted(false)}
             />
           )}
           {view === 'goals' && (
@@ -723,13 +745,12 @@ export const App = () => {
         </Suspense>
       </main>
 
-      {/* Not on the Coach screen itself, where it covered the send button. */}
-      {view !== 'coach' && (
+      {/* Larger screens only (phones have the Coach tab), and not on the Coach screen itself. */}
+      {inWorkspace && view !== 'coach' && (
         <FloatingCoachWidget
           state={state}
           onSendMessage={sendMessage}
           onNavigateToCoach={() => navigate('coach')}
-          raised={inWorkspace}
         />
       )}
       {inWorkspace && <MobileBottomNav currentView={view} onNavigate={navigate} />}

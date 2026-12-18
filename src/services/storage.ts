@@ -6,6 +6,52 @@ export const toLocalISODate = (d: Date): string =>
 
 export const todayISO = (): string => toLocalISODate(new Date());
 
+/** "2026-12-20" as a short, friendly date: "Sat 20 Dec" (adds the year if it isn't this year). */
+export const formatShortDate = (iso?: string): string => {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  const date = new Date(y, m - 1, d);
+  const sameYear = y === new Date().getFullYear();
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+};
+
+/** "Today", "Tomorrow", "Yesterday" or the short date. */
+export const relativeDay = (iso?: string): string => {
+  if (!iso) return '';
+  const today = todayISO();
+  const shift = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return toLocalISODate(d);
+  };
+  if (iso === today) return 'Today';
+  if (iso === shift(1)) return 'Tomorrow';
+  if (iso === shift(-1)) return 'Yesterday';
+  return formatShortDate(iso);
+};
+
+/**
+ * Days in a row a habit was done, counting back from today (or from yesterday, so a
+ * streak isn't lost just because today isn't logged yet).
+ */
+export const currentStreak = (dates: string[]): number => {
+  const set = new Set(dates);
+  const d = new Date();
+  if (!set.has(toLocalISODate(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (set.has(toLocalISODate(d))) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+};
+
 export const nowTime = (): string =>
   new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -39,6 +85,11 @@ export const defaultCheckinTimes = (wakeTime: string, sleepTime: string) => ({
 });
 
 /** A brand new, empty workspace. New accounts never get seed or demo data. */
+const welcomeText = (name?: string) =>
+  `Hi ${name || 'there'}! I'm your Candence coach. Ask me to plan your day, break a goal into small steps, or help when things feel like too much.`;
+
+const WELCOME_SUGGESTIONS = ['Plan my day', 'Break down my goal', 'How does energy planning work?', 'Help me start a habit'];
+
 export const createFreshState = (rawName = 'Friend'): UserState => {
   let name = rawName.trim();
   if (name.includes('@')) name = name.split('@')[0];
@@ -66,14 +117,9 @@ export const createFreshState = (rawName = 'Friend'): UserState => {
       {
         id: `c-welcome-${Date.now()}`,
         sender: 'assistant',
-        text: `Hello ${name || 'there'}! Welcome to Candence, your personal life operating system. Your workspace is completely fresh. How can I assist you with your goals, habits, or schedule today?`,
+        text: welcomeText(name),
         timestamp: nowTime(),
-        suggestions: [
-          'How does energy calibration work?',
-          'Add my first goal',
-          'Set up daily habits',
-          'Plan today’s tasks',
-        ],
+        suggestions: WELCOME_SUGGESTIONS,
       },
     ],
   };
@@ -108,6 +154,14 @@ export const loadState = (userId?: string | null, email?: string | null): UserSt
     // Drop fields from the removed finance and skills feature.
     delete parsed.financeEntries;
     delete parsed.skills;
+    // Older welcome messages said the workspace was "completely fresh", even once it wasn't.
+    if (Array.isArray(parsed.chatHistory)) {
+      parsed.chatHistory = parsed.chatHistory.map((m) =>
+        m.id?.startsWith('c-welcome') && m.text?.includes('completely fresh')
+          ? { ...m, text: welcomeText(typeof parsed.name === 'string' ? parsed.name : fallbackName), suggestions: WELCOME_SUGGESTIONS }
+          : m,
+      );
+    }
     return { ...createFreshState(fallbackName), ...parsed } as UserState;
   } catch (err) {
     console.error('Failed to load user state from localStorage', err);

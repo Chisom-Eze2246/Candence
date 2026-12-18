@@ -12,81 +12,44 @@ interface PlanContext {
 const isoDaysFromNow = (days: number) =>
   toLocalISODate(new Date(Date.now() + days * 86_400_000));
 
-/** Built-in planner used when /api/plan is unreachable. */
+const OFFLINE_NOTE = "I can't reach the AI right now, so here's a simple starting point. You can change anything before you save it.";
+
+/** Built-in planner used when /api/plan is unreachable. Plain, honest and editable. */
 export const fallbackPlan = (prompt: string): AIPlan => {
   const p = prompt.toLowerCase();
   const today = isoDaysFromNow(0);
   const tomorrow = isoDaysFromNow(1);
 
-  if (p.includes('spanish') || p.includes('language')) {
+  if (p.includes('overwhelm') || p.includes('stress') || p.includes('too much')) {
     return {
       reply:
-        'Here is your 3-month Spanish language roadmap, structured into daily action blocks.',
-      goal: {
-        title: 'Master Conversational Spanish',
-        description:
-          'Achieve conversational fluency with daily habit immersion and speaking practice.',
-        category: 'learning',
-        targetDate: isoDaysFromNow(90),
-      },
-      tasks: [
-        {
-          title: 'Practice Spanish vocabulary (20m)',
-          notes: 'Focus on common greeting phrases and pronunciation.',
-          dueDate: today,
-          dueTime: '09:00',
-          priority: 'high',
-          energy: 'high',
-          category: 'learning',
-          durationMinutes: 20,
-        },
-        {
-          title: 'Study top 100 high-frequency Spanish words',
-          notes: 'Make flashcards with spaced repetition.',
-          dueDate: tomorrow,
-          dueTime: '10:30',
-          priority: 'medium',
-          energy: 'medium',
-          category: 'learning',
-          durationMinutes: 30,
-        },
-        {
-          title: 'Listen to Spanish beginner podcast (Episode 1)',
-          notes: 'Focus on comprehension of basic directions.',
-          dueDate: isoDaysFromNow(2),
-          dueTime: '17:00',
-          priority: 'low',
-          energy: 'low',
-          category: 'learning',
-          durationMinutes: 25,
-        },
-      ],
-      suggestions: [
-        'Add a grammar practice session',
-        'Schedule speaking practice with a native speaker',
-      ],
+        "That's a lot to carry. Try this: pick the one task that would make the biggest difference today and do only that first. " +
+        'Move anything that can wait to tomorrow, and take a short break before you start.\n\n' +
+        "(I can't reach the AI right now, so this is general advice. Try again in a moment for a plan built around your tasks.)",
+      goal: null,
+      tasks: [],
+      suggestions: ['Plan tomorrow morning', 'Break down my goal'],
     };
   }
 
-  if (p.includes('exam') || p.includes('gym') || p.includes('day') || p.includes('today')) {
+  if (p.includes('exam') || p.includes('test') || p.includes('study')) {
     return {
-      reply:
-        'Here is your energy-balanced daily schedule to ace your exam while protecting your gym session.',
+      reply: OFFLINE_NOTE,
       goal: null,
       tasks: [
         {
-          title: 'High-Priority Exam Review (Deep Focus)',
-          notes: 'Active recall with past exam papers during your prime cognitive window.',
+          title: 'Study the hardest topic first',
+          notes: 'Use past questions or test yourself instead of rereading.',
           dueDate: today,
-          dueTime: '08:30',
+          dueTime: '09:00',
           priority: 'high',
           energy: 'high',
           category: 'learning',
           durationMinutes: 90,
         },
         {
-          title: 'Nutritious Lunch & 15m Screen-Free Reset',
-          notes: 'Step away from screens and hydrate.',
+          title: 'Lunch and a short walk',
+          notes: 'Step away from screens and drink some water.',
           dueDate: today,
           dueTime: '12:30',
           priority: 'medium',
@@ -95,71 +58,66 @@ export const fallbackPlan = (prompt: string): AIPlan => {
           durationMinutes: 45,
         },
         {
-          title: 'Gym Workout Session',
-          notes: 'Strength training or cardio to release cognitive stress.',
+          title: 'Go over what you got wrong',
+          notes: 'Focus on the questions you missed this morning.',
           dueDate: today,
-          dueTime: '16:00',
+          dueTime: '15:00',
           priority: 'medium',
           energy: 'medium',
-          category: 'health',
+          category: 'learning',
           durationMinutes: 60,
         },
         {
-          title: 'Final Flashcard Review & Pack Exam Bag',
-          notes: 'Light evening review. Avoid cramming right before sleep.',
+          title: 'Light review and pack your bag',
+          notes: 'Keep it short and get to bed on time.',
           dueDate: today,
           dueTime: '20:00',
-          priority: 'high',
+          priority: 'low',
           energy: 'low',
           category: 'learning',
           durationMinutes: 30,
         },
       ],
-      suggestions: ['Adjust workout time', 'Add sleep wind-down routine'],
+      suggestions: ['Add a break', 'Move the review earlier'],
     };
   }
 
   return {
-    reply: `I've prepared a simple, actionable plan based on your request: "${prompt}".`,
-    goal: {
-      title: prompt.length > 40 ? `${prompt.slice(0, 37)}...` : prompt,
-      description: 'Strategic objective generated by Candence AI.',
-      category: 'career',
-      targetDate: isoDaysFromNow(30),
-    },
+    reply: OFFLINE_NOTE,
+    goal: null,
     tasks: [
       {
-        title: 'Define scope & initial research',
-        notes: 'Gather key materials and outline first steps.',
+        title: 'Write down the first small step',
+        notes: `For: ${prompt.slice(0, 120)}`,
         dueDate: today,
         dueTime: '09:30',
         priority: 'high',
         energy: 'high',
         category: 'work',
-        durationMinutes: 45,
+        durationMinutes: 30,
       },
       {
-        title: 'Execute phase 1 action item',
-        notes: 'Focus on the single most impactful task.',
+        title: 'Do the first step',
+        notes: 'Start with the part you can finish in one sitting.',
         dueDate: tomorrow,
-        dueTime: '11:00',
+        dueTime: '10:00',
         priority: 'medium',
         energy: 'medium',
         category: 'work',
         durationMinutes: 45,
       },
       {
-        title: 'Review progress & calibrate next week',
-        notes: 'Reflect on wins and adjust timeline.',
+        title: 'Check how it went and plan the next step',
+        notes: 'What worked, and what will you do next?',
         dueDate: isoDaysFromNow(7),
-        dueTime: '16:30',
+        dueTime: '17:00',
         priority: 'low',
         energy: 'low',
         category: 'personal',
         durationMinutes: 20,
       },
     ],
-    suggestions: ['Break down into smaller tasks', 'Adjust priorities'],
+    suggestions: ['Break it into smaller tasks', 'Change the times'],
   };
 };
 
@@ -233,12 +191,12 @@ export const generateCoachResponse = async (
     const plan = await generatePlan(message, ctx);
     if (plan?.reply) {
       let text = plan.reply;
-      if (plan.goal) text += `\n\n🎯 **Proposed Goal**: ${plan.goal.title}`;
+      if (plan.goal) text += `\n\n**Goal idea:** ${plan.goal.title}`;
       if (plan.tasks && plan.tasks.length > 0) {
         text +=
-          '\n\n📋 **Suggested Tasks**:\n' +
+          '\n\n**Tasks I suggest:**\n' +
           plan.tasks
-            .map((t) => `- **${t.title}** (${t.dueTime || '10:00'}, ${t.priority} priority)`)
+            .map((t) => `• ${t.title}${t.dueTime ? ` at ${t.dueTime}` : ''}`)
             .join('\n');
       }
       return text;

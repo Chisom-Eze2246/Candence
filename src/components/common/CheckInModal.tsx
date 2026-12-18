@@ -22,9 +22,9 @@ interface CheckInModalProps {
 }
 
 const ENERGY: { value: EnergyLevel; label: string; desc: string }[] = [
-  { value: 'high', label: 'High', desc: 'Ready for deep work' },
-  { value: 'medium', label: 'Balanced', desc: 'Steady pace' },
-  { value: 'low', label: 'Recharge', desc: 'Go easy today' },
+  { value: 'high', label: 'High', desc: 'Ready for hard tasks' },
+  { value: 'medium', label: 'Steady', desc: 'A normal day' },
+  { value: 'low', label: 'Low', desc: 'Go easy today' },
 ];
 
 const MOODS = [
@@ -315,7 +315,7 @@ export const CheckInModal = ({ kind, state, onClose, onSave, onAddTask }: CheckI
                 value={reflection}
                 onChange={(e) => setReflection(e.target.value)}
                 maxLength={400}
-                placeholder="e.g. Start deep work before checking messages"
+                placeholder="e.g. Do my hardest task before checking messages"
                 className={`${inputClass} resize-none`}
               />
             </div>

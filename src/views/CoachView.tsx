@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { RefreshCw, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { MascotAvatar } from '../components/common/MascotAvatar';
 import type { EnergyLevel, UserState } from '../types';
 
@@ -12,23 +12,23 @@ interface CoachViewProps {
 }
 
 const QUICK_PROMPTS = [
-  {
-    label: 'Tune my afternoon schedule',
-    query: 'Tune my afternoon schedule based on my energy',
-  },
-  {
-    label: 'I feel overwhelmed',
-    query: 'I feel overwhelmed with tasks right now',
-  },
-  {
-    label: 'Deconstruct my goal',
-    query: 'Help me break down my main goal into manageable daily tasks',
-  },
-  {
-    label: 'Plan tomorrow morning',
-    query: 'Help me plan a clear, realistic schedule for tomorrow morning',
-  },
+  { label: 'Plan my afternoon', query: 'Help me plan the rest of my afternoon based on my energy' },
+  { label: 'I feel overwhelmed', query: 'I feel overwhelmed with tasks right now' },
+  { label: 'Break down my goal', query: 'Help me break my main goal into small daily tasks' },
+  { label: 'Plan tomorrow morning', query: 'Help me plan a clear, realistic schedule for tomorrow morning' },
 ];
+
+/** Shows **bold** from coach replies as bold text instead of raw asterisks. */
+const renderText = (text: string) =>
+  text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i} className="font-semibold">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      part
+    ),
+  );
 
 export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
   const [input, setInput] = useState('');
@@ -43,15 +43,23 @@ export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
     scrollToBottom();
   }, [state.chatHistory, isThinking]);
 
+  // Keep "thinking" up until the coach's reply actually arrives (or 40 s pass).
+  const last = state.chatHistory[state.chatHistory.length - 1];
+  useEffect(() => {
+    if (last?.sender === 'assistant') setIsThinking(false);
+  }, [last]);
+  useEffect(() => {
+    if (!isThinking) return;
+    const t = window.setTimeout(() => setIsThinking(false), 40_000);
+    return () => window.clearTimeout(t);
+  }, [isThinking]);
+
   const handleSend = (preset?: string) => {
     const text = preset || input;
     if (!text.trim()) return;
     onSendMessage(text);
     setInput('');
     setIsThinking(true);
-    setTimeout(() => {
-      setIsThinking(false);
-    }, 600);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -60,29 +68,15 @@ export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col h-[calc(100vh-5rem)] bg-parchment">
-      <div className="bg-paper rounded-2xl border border-mist p-4 sm:p-5 flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3.5">
-          <MascotAvatar size="md" glow={false} showStatus statusText="ONLINE" />
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-semibold text-base text-ink">Candence AI Coach</h2>
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-pill bg-lilac text-violet border border-violet/20">
-                AI ACTIVE
-              </span>
-            </div>
-            <p className="text-xs text-stone mt-0.5">
-              {state.tasks.length} tasks · {state.goals.length} goals · {state.currentEnergy} energy
-            </p>
-          </div>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3 md:py-6 flex flex-col h-[calc(100dvh-11rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-4rem)]">
+      <div className="flex items-center gap-3 mb-4">
+        <MascotAvatar size="md" glow={false} />
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Coach</h1>
+          <p className="text-xs text-stone mt-0.5">
+            Ask for help planning your day, a goal, or when it all feels like too much.
+          </p>
         </div>
-        <button
-          onClick={() => handleSend('Auto-balance my daily schedule')}
-          className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-parchment border border-mist text-xs font-medium text-ink hover:border-wine transition-colors"
-        >
-          <RefreshCw className="w-3.5 h-3.5 text-violet" />
-          <span>Auto-Tune</span>
-        </button>
       </div>
 
       <div className="flex-1 overflow-y-auto space-y-4 pr-2 mb-4">
@@ -103,7 +97,7 @@ export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
                       : 'bg-wine text-white font-medium rounded-tr-sm'
                   }`}
                 >
-                  <p className="whitespace-pre-line">{message.text}</p>
+                  <p className="whitespace-pre-line">{renderText(message.text)}</p>
                 </div>
                 <div
                   className={`flex items-center gap-2 text-[11px] text-stone ${isAssistant ? 'justify-start' : 'justify-end'}`}
@@ -116,7 +110,7 @@ export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
                       <button
                         key={index}
                         onClick={() => handleSend(suggestion)}
-                        className="px-2.5 py-1 rounded-lg bg-parchment border border-mist hover:border-violet text-[12px] text-stone hover:text-violet transition-all text-left"
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-paper border border-mist hover:border-wine text-xs text-ink transition-all text-left"
                       >
                         {suggestion}
                       </button>
@@ -139,12 +133,12 @@ export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-3">
+      <div className="flex gap-2 mb-3 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
         {QUICK_PROMPTS.map((prompt, index) => (
           <button
             key={index}
             onClick={() => handleSend(prompt.query)}
-            className="px-3 py-1.5 rounded-pill bg-paper border border-mist hover:border-wine text-xs text-stone hover:text-wine transition-colors"
+            className="shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-pill bg-paper border border-mist hover:border-wine text-xs text-ink transition-colors"
           >
             {prompt.label}
           </button>
@@ -159,13 +153,15 @@ export const CoachView = ({ state, onSendMessage }: CoachViewProps) => {
           type="text"
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          placeholder="Ask Candence anything about your goals, habits, or schedule..."
+          placeholder="Ask your coach anything"
+          aria-label="Message your coach"
           className="flex-1 bg-transparent px-3 py-2 text-sm text-ink focus:outline-none placeholder:text-stone"
         />
         <button
           type="submit"
           disabled={!input.trim()}
-          className="p-2.5 rounded-xl bg-wine text-white hover:opacity-90 disabled:opacity-40 transition-all"
+          aria-label="Send"
+          className="w-11 h-11 flex items-center justify-center rounded-xl bg-wine text-white hover:opacity-90 disabled:opacity-40 transition-all"
         >
           <Send className="w-4 h-4" />
         </button>

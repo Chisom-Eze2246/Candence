@@ -51,7 +51,7 @@ export const DailyRhythmModal = ({ isOpen, state, userId, onClose, onSave, onRep
         </button>
         <div className="pr-8">
           <h3 id="rhythm-title" className="text-xl font-semibold text-ink">
-            Daily rhythm & notifications
+            Reminders and check-ins
           </h3>
           <p className="text-xs text-stone mt-1">
             Candence times your check-ins around when you wake and sleep.

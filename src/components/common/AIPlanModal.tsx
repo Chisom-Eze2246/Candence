@@ -13,7 +13,7 @@ import {
 import confetti from "canvas-confetti";
 import type { AIPlan, NewGoal, NewTask, UserState } from "../../types";
 import { generatePlan } from "../../services/aiCoach";
-import { makeId, todayISO } from "../../services/storage";
+import { makeId, relativeDay, todayISO } from "../../services/storage";
 
 interface AIPlanModalProps {
   isOpen: boolean;
@@ -24,10 +24,10 @@ interface AIPlanModalProps {
 }
 
 const SUGGESTIONS = [
-  "Plan my day based on my existing tasks & energy",
+  "Plan my day around my tasks and energy",
   "I want to learn Spanish in 3 months",
-  "Plan my week: exam tomorrow and gym session",
-  "Break down my startup goals into actionable tasks",
+  "Exam tomorrow, gym in the afternoon",
+  "Break my main goal into small steps",
 ];
 
 export const PRIORITY_BADGE: Record<string, string> = {
@@ -138,11 +138,11 @@ export const AIPlanModal = ({
           </div>
           <div>
             <h3 className="text-xl font-semibold text-ink">
-              Plan with Candence AI
+              Plan with AI
             </h3>
             <p className="text-xs text-stone">
-              Turn your goals and daily schedules into concrete, reviewable
-              action steps.
+              Describe your day or a goal. You'll see the plan before anything is
+              saved.
             </p>
           </div>
         </div>
@@ -162,13 +162,13 @@ export const AIPlanModal = ({
                 maxLength={800}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="e.g. 'I want to learn Spanish in 3 months', or 'Plan my day: exam tomorrow morning, gym in the afternoon'..."
+                placeholder="e.g. Exam tomorrow morning, gym in the afternoon, and I need to call my mum"
                 className="w-full px-4 py-3 rounded-xl bg-parchment border border-mist text-sm text-ink focus:outline-none focus:border-wine transition-colors resize-none"
               />
             </div>
             <div className="space-y-1.5">
               <span className="text-[12px] text-stone uppercase tracking-wide">
-                Quick suggestions:
+                Try one of these
               </span>
               <div className="flex flex-wrap gap-2">
                 {SUGGESTIONS.map((s) => (
@@ -193,11 +193,11 @@ export const AIPlanModal = ({
               className="w-full py-3 px-4 rounded-xl font-medium text-xs text-white bg-wine hover:opacity-90 transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm"
             >
               {loading ? (
-                <span className="animate-pulse">Consulting AI Planner...</span>
+                <span className="animate-pulse">Making your plan...</span>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4 text-lilac" />
-                  <span>Propose Plan</span>
+                  <span>Make my plan</span>
                 </>
               )}
             </button>
@@ -212,7 +212,7 @@ export const AIPlanModal = ({
                 <span>
                   {plan.limitReached
                     ? "Daily AI limit reached"
-                    : "AI Proposed Plan"}
+                    : "Your plan"}
                 </span>
                 {plan.usage && !plan.limitReached && (
                   <span className="ml-auto text-[11px] font-medium text-stone">
@@ -229,7 +229,7 @@ export const AIPlanModal = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
                     <Target className="w-3.5 h-3.5 text-violet" />
-                    <span>Proposed Goal</span>
+                    <span>Goal</span>
                   </span>
                   <label className="flex items-center gap-2 text-xs text-stone cursor-pointer select-none">
                     <input
@@ -256,7 +256,7 @@ export const AIPlanModal = ({
                       {plan.goal.targetDate && (
                         <span className="text-xs text-stone flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
-                          <span>Target: {plan.goal.targetDate}</span>
+                          <span>By {relativeDay(plan.goal.targetDate)}</span>
                         </span>
                       )}
                     </div>
@@ -277,11 +277,10 @@ export const AIPlanModal = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-ink">
-                    Review Action Items ({selected.length}/{plan.tasks.length}{" "}
-                    selected)
+                    Tasks ({selected.length} of {plan.tasks.length} picked)
                   </span>
                   <span className="text-[12px] text-stone">
-                    Click any item to include or skip
+                    Tap a task to keep or skip it
                   </span>
                 </div>
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
@@ -294,7 +293,7 @@ export const AIPlanModal = ({
                         className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
                           on
                             ? "bg-paper border-wine shadow-xs"
-                            : "bg-parchment/60 border-mist opacity-50"
+                            : "bg-parchment/60 border-mist opacity-60"
                         }`}
                       >
                         <span
@@ -317,9 +316,9 @@ export const AIPlanModal = ({
                             </p>
                             {task.priority && (
                               <span
-                                className={`text-[9px] uppercase font-semibold px-1.5 py-0.5 rounded-pill border ${PRIORITY_BADGE[task.priority]}`}
+                                className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-pill border ${PRIORITY_BADGE[task.priority]}`}
                               >
-                                {task.priority}
+                                {task.priority === "high" ? "High priority" : task.priority === "low" ? "Low priority" : "Medium"}
                               </span>
                             )}
                           </div>
@@ -332,14 +331,14 @@ export const AIPlanModal = ({
                             <span className="flex items-center gap-1">
                               <Clock className="w-2.5 h-2.5" />
                               <span>
-                                {task.dueTime || "10:00"} (
-                                {task.durationMinutes || 30}m)
+                                {task.dueTime || "10:00"} ·{" "}
+                                {task.durationMinutes || 30} min
                               </span>
                             </span>
                             {task.dueDate && (
                               <span className="flex items-center gap-1">
                                 <Calendar className="w-2.5 h-2.5" />
-                                <span>{task.dueDate}</span>
+                                <span>{relativeDay(task.dueDate)}</span>
                               </span>
                             )}
                             <span className="capitalize">{task.category}</span>
@@ -358,7 +357,7 @@ export const AIPlanModal = ({
                 onClick={() => setPlan(null)}
                 className="w-full sm:w-auto px-4 py-2 rounded-xl bg-parchment border border-mist text-xs font-medium text-stone hover:text-ink transition-colors"
               >
-                Change Prompt
+                Start over
               </button>
               <button
                 type="button"
@@ -371,14 +370,14 @@ export const AIPlanModal = ({
               >
                 {saved ? (
                   <>
-                    <Check className="w-4 h-4 text-green-300" />
+                    <Check className="w-4 h-4" />
                     <span>Added to your plan!</span>
                   </>
                 ) : (
                   <>
                     <span>
-                      Add to my plan ({selected.length} tasks
-                      {includeGoal && plan.goal ? " + 1 goal" : ""})
+                      Add to my plan ({selected.length} task{selected.length === 1 ? "" : "s"}
+                      {includeGoal && plan.goal ? " and 1 goal" : ""})
                     </span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </>
