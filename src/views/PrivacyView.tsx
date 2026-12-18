@@ -28,8 +28,8 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
         <section className="space-y-3">
           <h2 className="text-base font-semibold text-ink">1. Overview</h2>
           <p className="text-stone text-sm leading-relaxed">
-            Candence (“we”, “our”, or “us”) is an AI-powered personal life operating system. We believe your
-            personal goals, daily habits, and circadian rhythms belong to you. Candence is designed local-first:
+            Candence (“we”, “our”, or “us”) is an AI-powered personal planner. We believe your
+            goals, habits, and daily routine belong to you. Candence is designed local-first:
             your routines and records are stored directly in your browser's local storage by default, with optional
             cloud backup and authentication.
           </p>
@@ -38,8 +38,7 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
         <section className="space-y-3">
           <h2 className="text-base font-semibold text-ink">2. Information We Collect</h2>
           <p className="text-stone text-sm leading-relaxed">
-            We collect only the information necessary to provide and calibrate your personal productivity operating
-            system:
+            We collect only the information needed to run your planner:
           </p>
           <ul className="list-disc list-inside text-stone text-sm space-y-2 pl-2">
             <li>
@@ -54,7 +53,7 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
             </li>
             <li>
               <strong className="text-ink">AI Interaction Logs:</strong> Prompts and context you submit to the
-              Candence AI Coach to receive schedule calibrations, processed via Google Gemini API.
+              Candence AI Coach and AI planner to get suggestions, processed via the Google Gemini API.
             </li>
             <li>
               <strong className="text-ink">Earlier Waitlist Information:</strong> If you joined our earlier beta
@@ -66,7 +65,7 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
         <section className="space-y-3">
           <h2 className="text-base font-semibold text-ink">3. How Your Information Is Used</h2>
           <ul className="list-disc list-inside text-stone text-sm space-y-2 pl-2">
-            <li>To calibrate and render your daily task schedule according to your energy levels.</li>
+            <li>To arrange and show your daily tasks according to your energy levels.</li>
             <li>To calculate and visualize habit streaks and goal progress.</li>
             <li>To generate contextual coaching responses from the AI Copilot.</li>
             <li>To maintain your cloud session across devices when signed in.</li>

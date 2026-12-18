@@ -176,7 +176,7 @@ export const SettingsModal = ({
 
         {user && (
           <Section title="Your day">
-            <Row icon={Bell} tint="bg-[#d70015]" label="Daily rhythm & notifications" onClick={then(onOpenRhythm)} />
+            <Row icon={Bell} tint="bg-[#d70015]" label="Reminders and check-ins" onClick={then(onOpenRhythm)} />
             <Row icon={Compass} tint="bg-[#5856d6]" label="Replay the app tour" onClick={then(onReplayTour)} />
           </Section>
         )}
@@ -191,7 +191,7 @@ export const SettingsModal = ({
 
         {user && (
           <Section title="Account" footer={user.email ? `Signed in as ${user.email}` : undefined}>
-            <Row icon={LogOut} tint="bg-[#d70015]" label="Sign Out" onClick={then(onSignOut)} destructive />
+            <Row icon={LogOut} tint="bg-[#d70015]" label="Sign out" onClick={then(onSignOut)} destructive />
             <Row icon={Trash2} tint="bg-[#d70015]" label="Delete Account" onClick={then(onDeleteAccount)} destructive />
           </Section>
         )}

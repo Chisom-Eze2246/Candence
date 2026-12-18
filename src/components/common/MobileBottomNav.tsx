@@ -1,4 +1,4 @@
-import { Calendar, CircleCheck, LayoutDashboard, MessageSquare, Target, type LucideIcon } from 'lucide-react';
+import { Calendar, CircleCheck, MessageSquare, Sun, Target, type LucideIcon } from 'lucide-react';
 import type { ViewId } from '../../types';
 
 interface MobileBottomNavProps {
@@ -7,18 +7,18 @@ interface MobileBottomNavProps {
 }
 
 const ITEMS: { id: ViewId; label: string; icon: LucideIcon }[] = [
-  { id: 'dashboard', label: 'Today', icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Today', icon: Sun },
   { id: 'plan', label: 'Planner', icon: Calendar },
   { id: 'goals', label: 'Goals', icon: Target },
   { id: 'habits', label: 'Habits', icon: CircleCheck },
   { id: 'coach', label: 'Coach', icon: MessageSquare },
 ];
 
-/** Thumb-friendly tab bar for phones. Hidden from the sm breakpoint up. */
+/** Thumb-friendly tab bar for phones. Hidden from the md breakpoint up. */
 export const MobileBottomNav = ({ currentView, onNavigate }: MobileBottomNavProps) => (
   <nav
     aria-label="Main"
-    className="sm:hidden fixed z-40 left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+8px)] w-[min(94vw,400px)] glass rounded-[28px] border border-mist/60 shadow-[0_8px_30px_rgba(0,0,0,0.12)] p-1"
+    className="md:hidden fixed z-40 left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+8px)] w-[min(94vw,400px)] glass rounded-[28px] border border-mist/60 shadow-[0_8px_30px_rgba(0,0,0,0.12)] p-1"
   >
     <ul className="grid grid-cols-5">
       {ITEMS.map(({ id, label, icon: Icon }) => {

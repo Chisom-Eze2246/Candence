@@ -24,7 +24,7 @@ export const SyncStatus = ({ pending, online, onRetry, raised }: SyncStatusProps
     <div
       role="status"
       aria-live="polite"
-      className={`fixed z-40 left-1/2 -translate-x-1/2 w-[min(92vw,440px)] sm:bottom-6 ${
+      className={`fixed z-40 left-1/2 -translate-x-1/2 w-[min(92vw,440px)] md:bottom-6 ${
         raised ? 'bottom-[calc(env(safe-area-inset-bottom)+84px)]' : 'bottom-[calc(env(safe-area-inset-bottom)+16px)]'
       }`}
     >

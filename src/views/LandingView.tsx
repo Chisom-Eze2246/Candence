@@ -1,297 +1,289 @@
-import { useState, type ReactNode } from 'react';
-import {
-  ArrowRight,
-  Brain,
-  CircleCheck,
-  Moon,
-  Sparkles,
-  Sun,
-  Sunset,
-  Target,
-  Users,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
-import type { EnergyLevel, ViewId } from '../types';
+import { ArrowRight, BatteryFull, BatteryLow, BatteryMedium, Lock, type LucideIcon } from 'lucide-react';
+import type { ViewId } from '../types';
 import { MascotAvatar } from '../components/common/MascotAvatar';
+import { AppIcon } from '../components/common/AppIcon';
 
 interface LandingViewProps {
   onLaunchApp: () => void;
   onNavigate?: (view: ViewId) => void;
 }
 
-const ENERGY_PREVIEW: Record<
-  EnergyLevel,
-  { badge: string; icon: ReactNode; window: string; title: string; tasks: string[] }
-> = {
-  high: {
-    badge: 'Deep Work',
-    icon: <Sun className="w-4 h-4" />,
-    title: 'Peak Focus Window',
-    window: '08:00–12:00',
-    tasks: [
-      'Architect AI Copilot pipeline (90m)',
-      'Draft Series Seed Pitch Deck (60m)',
-      'High-intensity workout (45m)',
-    ],
-  },
-  medium: {
-    badge: 'Balanced Flow',
-    icon: <Sunset className="w-4 h-4" />,
-    title: 'Operational Window',
-    window: '13:00–17:30',
-    tasks: [
-      'Review priority task checklist (45m)',
-      'Organize upcoming weekly goals (30m)',
-      'Refine daily study roadmap (40m)',
-    ],
-  },
-  low: {
-    badge: 'Recovery',
-    icon: <Moon className="w-4 h-4" />,
-    title: 'Recharge Window',
-    window: '18:00–22:30',
-    tasks: [
-      'Read 15 pages of AI biography (20m)',
-      'Hydrate & 20m restorative walk',
-      'Log evening gratitude check-in (5m)',
-    ],
-  },
-};
+/** A real screenshot of the app in a simple phone frame. */
+const Phone = ({
+  src,
+  darkSrc,
+  alt,
+  eager = false,
+  className = '',
+}: {
+  src: string;
+  darkSrc?: string;
+  alt: string;
+  eager?: boolean;
+  className?: string;
+}) => (
+  <div
+    className={`relative w-full max-w-[300px] rounded-[2.6rem] bg-[#1c1c1e] p-[9px] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.35)] ${className}`}
+  >
+    <img
+      src={src}
+      alt={alt}
+      width={585}
+      height={1266}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      className={`block w-full h-auto rounded-[2.1rem] ${darkSrc ? 'only-light' : ''}`}
+    />
+    {darkSrc && (
+      <img
+        src={darkSrc}
+        alt={alt}
+        width={585}
+        height={1266}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        className="only-dark w-full h-auto rounded-[2.1rem]"
+      />
+    )}
+  </div>
+);
 
-const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
+const SHOWCASE: { title: string; text: string; points: string[]; src: string; alt: string; coach?: boolean }[] = [
   {
-    icon: Target,
-    title: 'Goal OS',
-    text: 'Deconstruct ambitious visions into actionable daily tasks and watch your progress bars fill up.',
+    title: 'Plan your day in seconds',
+    text: 'Type what\'s on your mind, like "exam on Friday, group project due, early night". Candence suggests a plan with times that fit your energy.',
+    points: ['You see every task before anything is saved', 'Keep the ones you want, skip the rest'],
+    src: '/screens/plan-phone-light.webp',
+    alt: 'The Plan with AI sheet showing four suggested tasks for the day, ready to review',
   },
   {
-    icon: Sparkles,
-    title: 'AI Daily Planner',
-    text: 'Type any ambition or day schedule. Candence AI suggests an actionable, energy-calibrated plan you can review before saving.',
+    title: 'Big goals, small steps',
+    text: 'Pick something you want to achieve and break it into steps you can actually do. The progress bar fills as you tick them off.',
+    points: ['Link tasks to a goal so they count', 'See how close you are at a glance'],
+    src: '/screens/goals-phone-light.webp',
+    alt: 'The Goals screen showing "Pass my biology exam" at 50%, with its tasks and steps',
   },
   {
-    icon: CircleCheck,
-    title: 'Habit Engine',
-    text: 'Visual streak grids, compounding scoreboards, and friction-free daily check-ins.',
+    title: 'Habits that stick',
+    text: 'Tap each day you did it. Your streak grows, and Today reminds you what\'s left.',
+    points: ['Every day, weekdays, or a few times a week', 'Log a day you forgot, any time that week'],
+    src: '/screens/habits-phone-light.webp',
+    alt: 'The Habits screen with a 7-day grid for reading, drinking water and no phone after 11pm',
+  },
+  {
+    title: 'A coach for the hard days',
+    text: 'Feeling behind or stuck? Ask the coach. It knows your tasks and goals, and gives you one clear next step instead of a lecture.',
+    points: ['Morning check-in and evening reflection', 'Optional reminders on your phone'],
+    src: '/screens/coach-phone-light.webp',
+    alt: 'The Coach screen answering "My biology exam is on Friday and I feel behind" with one focused suggestion',
+    coach: true,
   },
 ];
 
-const VISION: { icon: LucideIcon; title: string; text: string }[] = [
-  {
-    icon: Brain,
-    title: 'The Idea',
-    text: 'An AI-powered personal planner that turns ambitious goals into a simple, energy-calibrated daily routine.',
-  },
-  {
-    icon: Users,
-    title: 'The Target',
-    text: 'Students, young professionals, and everyday people who want help deciding what to do each day.',
-  },
-  {
-    icon: CircleCheck,
-    title: 'What It Solves',
-    text: 'Eliminates daily overwhelm, clears decision fatigue, and turns long-term goals into focused daily momentum.',
-  },
-  {
-    icon: Zap,
-    title: 'How It Works',
-    text: 'Enter goals and tasks, or type a prompt into the AI Planner. Review the plan, save to your schedule, and stay on track.',
-  },
+const ENERGY: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: BatteryFull, title: 'High energy', text: 'Do the hard things first, while you have the focus for them.' },
+  { icon: BatteryMedium, title: 'Steady', text: 'Work through your list one thing at a time.' },
+  { icon: BatteryLow, title: 'Low energy', text: 'Start with small, easy tasks and go easy on yourself.' },
 ];
 
-const LEVELS: EnergyLevel[] = ['high', 'medium', 'low'];
-
-export const LandingView = ({ onLaunchApp, onNavigate }: LandingViewProps) => {
-  const [energy, setEnergy] = useState<EnergyLevel>('high');
-
-  const preview = ENERGY_PREVIEW[energy];
-
-  return (
-    <div className="bg-parchment min-h-screen">
-      {/* Hero */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-24 lg:pt-24">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <div className="space-y-8">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-pill bg-wine text-white text-xs font-medium">
-              <span>Candence 2.0 · Life Operating System</span>
-            </div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-ink leading-[1.05]">
-              Turn scattered goals into <span className="text-wine">one clear daily plan.</span>
-            </h1>
-            <p className="text-stone text-lg leading-relaxed max-w-lg">
-              Candence turns your goals into a simple daily plan. AI-powered personal planner for
-              students, founders, and everyday people without the overwhelm.
-            </p>
-
-            <div className="space-y-3">
-              <button
-                onClick={onLaunchApp}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-medium text-sm text-white bg-wine hover:opacity-90 transition-all"
-              >
-                <span>Get Started</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <p className="text-stone text-xs">Create your account and plan your first day in minutes.</p>
-            </div>
+export const LandingView = ({ onLaunchApp, onNavigate }: LandingViewProps) => (
+  <div className="bg-parchment min-h-screen overflow-x-hidden">
+    {/* Hero */}
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24">
+      <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-10 items-center">
+        <div className="space-y-6 text-center lg:text-left">
+          <p className="text-sm font-semibold text-wine">A daily planner with an AI coach</p>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-ink leading-[1.05]">
+            Know exactly what to do today.
+          </h1>
+          <p className="text-stone text-lg leading-relaxed max-w-xl mx-auto lg:mx-0">
+            Candence puts your tasks, goals and habits in one simple plan for the day, arranged around
+            your energy. When it all feels like too much, the coach helps you pick the next step.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+            <button
+              onClick={onLaunchApp}
+              className="inline-flex items-center justify-center gap-2 min-h-[50px] px-7 rounded-2xl font-semibold text-base text-white bg-wine hover:opacity-90 transition-all"
+            >
+              <span>Get started free</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <a
+              href="#how-it-works"
+              className="inline-flex items-center justify-center min-h-[50px] px-7 rounded-2xl font-semibold text-base text-ink bg-paper border border-mist hover:border-wine transition-all"
+            >
+              See how it works
+            </a>
           </div>
+          <p className="text-stone text-xs">
+            Free to use. Works on your phone and computer, in light or dark mode.
+          </p>
+        </div>
 
-          <div className="flex justify-center lg:justify-end">
-            <div className="w-full max-w-sm bg-paper rounded-2xl border border-mist p-6 space-y-5">
-              <div className="flex items-center gap-3">
-                <MascotAvatar size="sm" />
-                <div>
-                  <div className="text-sm font-semibold text-ink">Candence AI</div>
-                  <div className="text-xs text-stone">Your life OS is ready</div>
+        <div className="flex justify-center lg:justify-end">
+          <Phone
+            src="/screens/today-phone-light.webp"
+            darkSrc="/screens/today-phone-dark.webp"
+            alt="The Today screen: a greeting, the next task with a Mark as done button, and the day's tasks by morning, afternoon and evening"
+            eager
+          />
+        </div>
+      </div>
+    </section>
+
+    {/* Today, on a bigger screen */}
+    <section id="how-it-works" className="border-t border-mist py-16 lg:py-24 scroll-mt-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="text-center max-w-2xl mx-auto space-y-3">
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Your whole day, at a glance</h2>
+          <p className="text-stone text-lg">
+            Open Candence and the next thing to do is right at the top. Below it, your day in order:
+            morning, afternoon, evening. Habits and goals sit alongside.
+          </p>
+        </div>
+        <div className="rounded-2xl sm:rounded-3xl border border-mist overflow-hidden shadow-[0_30px_80px_-30px_rgba(0,0,0,0.3)] bg-paper">
+          <img
+            src="/screens/today-desktop-light.webp"
+            alt="Candence on a computer: the Today screen with the next task, the day's schedule, habits and goal progress"
+            width={1600}
+            height={1000}
+            loading="lazy"
+            decoding="async"
+            className="only-light block w-full h-auto"
+          />
+          <img
+            src="/screens/today-desktop-dark.webp"
+            alt="Candence on a computer in dark mode: the Today screen"
+            width={1600}
+            height={1000}
+            loading="lazy"
+            decoding="async"
+            className="only-dark w-full h-auto"
+          />
+        </div>
+      </div>
+    </section>
+
+    {/* Feature showcase with real screens */}
+    <section className="border-t border-mist">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 space-y-20 lg:space-y-28">
+        {SHOWCASE.map((f, i) => (
+          <div
+            key={f.title}
+            className={`grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 items-center ${i % 2 ? 'md:[&>*:first-child]:order-2' : ''}`}
+          >
+            <div className="space-y-4 text-center md:text-left">
+              {f.coach && (
+                <div className="flex justify-center md:justify-start">
+                  <MascotAvatar size="md" glow={false} />
                 </div>
-                <span className="ml-auto w-2 h-2 rounded-full bg-green-500" />
-              </div>
-              <p className="text-sm text-ink leading-relaxed italic border-l-2 border-lilac pl-3">
-                "Ten goals, one calendar, and no direction? Let's turn that noise into one clear daily win."
-              </p>
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-mist">
-                {[
-                  { value: '14d', label: 'Habit Streak', color: 'text-wine' },
-                  { value: '68%', label: 'Goal Progress', color: 'text-violet' },
-                  { value: '92', label: 'Focus Score', color: 'text-wine' },
-                ].map((stat) => (
-                  <div key={stat.label} className="text-center">
-                    <div className={`text-base font-semibold ${stat.color}`}>{stat.value}</div>
-                    <div className="text-[11px] text-stone">{stat.label}</div>
-                  </div>
+              )}
+              <h2 className="text-3xl font-bold tracking-tight text-ink">{f.title}</h2>
+              <p className="text-stone text-lg leading-relaxed">{f.text}</p>
+              <ul className="space-y-2 pt-1 inline-block text-left">
+                {f.points.map((pt) => (
+                  <li key={pt} className="flex items-start gap-2.5 text-ink">
+                    <span className="mt-2 w-1.5 h-1.5 rounded-full bg-wine shrink-0" aria-hidden="true" />
+                    <span>{pt}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
+            </div>
+            <div className="flex justify-center">
+              <Phone src={f.src} alt={f.alt} />
             </div>
           </div>
-        </div>
-      </section>
+        ))}
+      </div>
+    </section>
 
-      {/* Features */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-mist">
-        <div className="text-center mb-14">
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Built for ambitious doers</h2>
-          <p className="text-stone mt-3">One system instead of five disjointed apps.</p>
+    {/* Energy */}
+    <section className="border-t border-mist py-16 lg:py-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="text-center max-w-2xl mx-auto space-y-3">
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Planned around how you feel</h2>
+          <p className="text-stone text-lg">
+            Some days you're full of energy, some days you're not. Tell Candence which kind of day it is
+            and it suggests what to do first.
+          </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {FEATURES.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="p-8 bg-paper rounded-2xl border border-mist space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {ENERGY.map(({ icon: Icon, title, text }) => (
+            <div key={title} className="p-6 bg-paper rounded-3xl border border-mist space-y-3">
               <div className="w-10 h-10 rounded-xl bg-lilac flex items-center justify-center text-violet">
                 <Icon className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-semibold text-ink">{title}</h3>
+              <h3 className="font-semibold text-ink">{title}</h3>
               <p className="text-stone text-sm leading-relaxed">{text}</p>
             </div>
           ))}
         </div>
-      </section>
+      </div>
+    </section>
 
-      {/* Vision */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-mist">
-        <div className="text-center mb-14">
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">The vision behind Candence</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {VISION.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="p-6 bg-paper rounded-2xl border border-mist space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-parchment border border-mist flex items-center justify-center text-wine">
-                <Icon className="w-4 h-4" />
-              </div>
-              <h3 className="font-semibold text-ink text-sm">{title}</h3>
-              <p className="text-stone text-xs leading-relaxed">{text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Energy demo */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-mist">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-          <div className="space-y-6">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
-              Candence adapts to your energy.
-            </h2>
-            <p className="text-stone leading-relaxed">
-              Tell Candence how you feel and your schedule adapts in real-time. Low energy? Deep work
-              defers. High energy? Breakthrough execution unlocks.
-            </p>
-            <div className="flex gap-2 flex-wrap">
-              {LEVELS.map((level) => (
-                <button
-                  key={level}
-                  onClick={() => setEnergy(level)}
-                  className={`px-4 py-2 rounded-2xl text-sm font-medium border capitalize transition-all ${
-                    energy === level
-                      ? 'bg-wine text-white border-wine'
-                      : 'bg-paper text-ink border-mist hover:border-wine'
-                  }`}
-                >
-                  {level} Energy
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="bg-paper rounded-2xl border border-mist p-6 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-medium text-wine">
-              {preview.icon}
-              <span>{preview.badge}</span>
-              <span className="ml-auto text-stone font-normal">{preview.window}</span>
-            </div>
-            <h4 className="text-base font-semibold text-ink">{preview.title}</h4>
-            <div className="space-y-2 pt-1">
-              {preview.tasks.map((task, i) => (
-                <div
-                  key={task}
-                  className="p-3 bg-parchment rounded-xl border border-mist flex items-center gap-3 text-sm text-ink"
-                >
-                  <span className="text-xs text-stone font-medium w-5">0{i + 1}</span>
-                  <span>{task}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="bg-lagoon py-20 mt-4">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-            Ready to run your life like a system?
-          </h2>
-          <p className="text-white/70 max-w-lg mx-auto">
-            Build your personal operating system for daily execution, habits, and focus.
+    {/* Who it's for + privacy */}
+    <section className="border-t border-mist py-16 lg:py-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="p-7 bg-paper rounded-3xl border border-mist space-y-3">
+          <h2 className="text-xl font-semibold text-ink">Made for busy people</h2>
+          <p className="text-stone leading-relaxed">
+            Students with exams and assignments, people starting their first job, anyone building
+            something on the side, or just trying to keep life in order. If your to-do list lives in
+            five places, Candence puts it in one.
           </p>
-          <button
-            onClick={onLaunchApp}
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-white text-lagoon font-medium text-sm hover:opacity-90 transition-all"
-          >
-            <span>Launch Candence</span>
-            <ArrowRight className="w-4 h-4" />
+        </div>
+        <div className="p-7 bg-paper rounded-3xl border border-mist space-y-3">
+          <h2 className="text-xl font-semibold text-ink flex items-center gap-2">
+            <Lock className="w-5 h-5 text-wine" />
+            Your plans stay yours
+          </h2>
+          <p className="text-stone leading-relaxed">
+            Your data is private to your account and syncs between your devices. AI plans are only
+            added when you say yes, and you can delete your account and everything in it from Settings.
+          </p>
+          <button onClick={() => onNavigate?.('privacy')} className="text-sm font-semibold text-wine hover:opacity-80">
+            Read the privacy policy
           </button>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <footer className="border-t border-mist py-10 bg-parchment">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <MascotAvatar size="xs" />
-            <span className="font-semibold text-ink text-sm">Candence</span>
-            <span className="text-stone text-xs">© 2026 AI Life Operating System</span>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-5 text-xs text-stone">
-            <span>candence-app.vercel.app</span>
-            <button onClick={() => onNavigate?.('privacy')} className="hover:text-ink transition-colors">
-              Privacy Policy
-            </button>
-            <button onClick={() => onNavigate?.('terms')} className="hover:text-ink transition-colors">
-              Terms of Service
-            </button>
-            <button onClick={onLaunchApp} className="text-violet hover:underline">
-              Launch App
-            </button>
-          </div>
+    {/* CTA */}
+    <section className="bg-lagoon py-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">Make tomorrow a clear day.</h2>
+        <p className="text-white/80 max-w-lg mx-auto">
+          Create your account, tell Candence one goal, and get your first plan in about a minute.
+        </p>
+        <button
+          onClick={onLaunchApp}
+          className="inline-flex items-center gap-2 min-h-[50px] px-8 rounded-2xl bg-white text-lagoon font-semibold text-base hover:opacity-90 transition-all"
+        >
+          <span>Get started free</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    </section>
+
+    <footer className="border-t border-mist py-10 bg-parchment">
+      <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <AppIcon size="xs" />
+          <span className="font-semibold text-ink text-sm">Candence</span>
+          <span className="text-stone text-xs">© 2026 Candence</span>
         </div>
-      </footer>
-    </div>
-  );
-};
+        <div className="flex flex-wrap items-center justify-center gap-5 text-xs text-stone">
+          <button onClick={() => onNavigate?.('privacy')} className="hover:text-ink transition-colors">
+            Privacy Policy
+          </button>
+          <button onClick={() => onNavigate?.('terms')} className="hover:text-ink transition-colors">
+            Terms of Service
+          </button>
+          <button onClick={onLaunchApp} className="text-wine font-semibold hover:underline">
+            Sign in
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+);

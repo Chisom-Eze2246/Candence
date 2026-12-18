@@ -6,7 +6,7 @@ import { generatePlan } from '../../services/aiCoach';
 import { browserTimezone, todayISO } from '../../services/storage';
 import { RhythmFields } from './RhythmFields';
 import { pickRhythm } from './DailyRhythmModal';
-import { MascotAvatar } from './MascotAvatar';
+import { AppIcon } from './AppIcon';
 import { PRIORITY_BADGE } from './AIPlanModal';
 
 export interface OnboardingResult {
@@ -28,22 +28,22 @@ interface OnboardingModalProps {
 }
 
 const FOCUS_OPTIONS = [
-  'Student / Studying',
+  'Student',
   'Young Professional',
-  'Founder / Builder',
-  'Everyday Organization',
+  'Running my own thing',
+  'Just getting organised',
 ];
 
 const EXAMPLES = [
-  'Plan my day: focused work, workout, and evening rest',
+  'Plan my day: study, a workout, and an early night',
   'I want to learn Spanish in 3 months',
   'Build a consistent morning routine this week',
 ];
 
 const ENERGY_OPTIONS: { value: EnergyLevel; label: string; desc: string }[] = [
-  { value: 'high', label: 'High Energy', desc: 'Deep focus' },
-  { value: 'medium', label: 'Balanced', desc: 'Steady pace' },
-  { value: 'low', label: 'Recharge', desc: 'Light tasks' },
+  { value: 'high', label: 'High', desc: 'Ready for hard tasks' },
+  { value: 'medium', label: 'Steady', desc: 'A normal day' },
+  { value: 'low', label: 'Low', desc: 'Easy tasks only' },
 ];
 
 export const OnboardingModal = ({
@@ -101,7 +101,7 @@ export const OnboardingModal = ({
       setStep(4);
     } catch {
       setError(
-        'Could not generate a starter plan right now. You can try again or start with a clean workspace.',
+        'Could not make a plan right now. You can try again or start with an empty plan.',
       );
     } finally {
       setGenerating(false);
@@ -164,7 +164,7 @@ export const OnboardingModal = ({
         <div className="sheet-grabber sm:hidden -mt-3 mb-1" aria-hidden="true" />
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <MascotAvatar size="sm" />
+            <AppIcon size="sm" />
             <div>
               <span className="block whitespace-nowrap text-[12px] font-semibold uppercase tracking-wider text-wine">
                 Welcome Setup · Step {step} of 4
@@ -260,7 +260,7 @@ export const OnboardingModal = ({
                 onClick={() => setStep(2)}
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-wine text-white text-xs font-medium hover:opacity-90 transition-all inline-flex items-center justify-center gap-2"
               >
-                <span>Next: Your Daily Rhythm</span>
+                <span>Next</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -288,7 +288,7 @@ export const OnboardingModal = ({
                 onClick={() => setStep(3)}
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-wine text-white text-xs font-medium hover:opacity-90 transition-all inline-flex items-center justify-center gap-2"
               >
-                <span>Next: Set Your First Plan</span>
+                <span>Next</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -317,7 +317,7 @@ export const OnboardingModal = ({
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 maxLength={800}
-                placeholder="e.g. 'I want to prepare for my biology exam next week' or 'Plan my day: finish resume and hit the gym'"
+                placeholder="e.g. Prepare for my biology exam next week"
                 className="w-full px-4 py-3 rounded-xl bg-parchment border border-mist text-sm text-ink focus:outline-none focus:border-wine transition-colors resize-none"
               />
             </div>
@@ -352,7 +352,7 @@ export const OnboardingModal = ({
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4 text-lilac" />
-                    <span>Generate Starter Plan with AI</span>
+                    <span>Make my plan</span>
                   </>
                 )}
               </button>
@@ -372,7 +372,7 @@ export const OnboardingModal = ({
                   disabled={saving || generating}
                   className="w-full sm:w-auto px-4 py-2 rounded-xl border border-mist bg-paper text-xs font-medium text-ink hover:border-wine transition-colors"
                 >
-                  {saving ? 'Opening workspace...' : 'Skip AI & start with a clean slate'}
+                  {saving ? 'Opening...' : 'Skip for now'}
                 </button>
               </div>
             </div>
@@ -384,7 +384,7 @@ export const OnboardingModal = ({
             <div className="p-3.5 rounded-xl bg-parchment border border-mist space-y-1">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-wine">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Your Proposed Starter Plan</span>
+                <span>Your first plan</span>
               </div>
               <p className="text-xs text-stone leading-relaxed">{plan.reply}</p>
             </div>
@@ -394,7 +394,7 @@ export const OnboardingModal = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
                     <Target className="w-3.5 h-3.5 text-violet" />
-                    <span>Starter Goal</span>
+                    <span>Goal</span>
                   </span>
                   <label className="flex items-center gap-2 text-xs text-stone cursor-pointer select-none">
                     <input
@@ -488,7 +488,7 @@ export const OnboardingModal = ({
                 ) : (
                   <>
                     <Check className="w-4 h-4" />
-                    <span>Save & Open Dashboard</span>
+                    <span>Save and start</span>
                   </>
                 )}
               </button>
