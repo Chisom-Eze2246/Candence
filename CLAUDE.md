@@ -35,6 +35,7 @@ daily AI limit, habit cloud sync) was then rebuilt on top of it.
 api/plan.js                 Vercel serverless AI planner
 api/cron/checkins.js        push sender for morning check-ins and evening reflections
 api/feedback-notify.js      emails each new feedback report (Resend), called by a DB trigger
+api/admin/stats.js          owner-only numbers for /admin (needs ADMIN_USER_IDS + SUPABASE_SERVICE_ROLE_KEY)
 design/share-image.html     source for the link-share image public/candence-og.png
 public/screens/             real app screenshots (WebP) used on the landing page; regenerate when screens change
 public/                     favicon.svg (+ PNG icons: favicon-32, apple-touch-icon, icon-192/512,
@@ -63,7 +64,7 @@ src/components/common/      AppIcon, TaskRow (the one task row used by Today and
                             Appearance, daily rhythm, tour, feedback, legal, sign out, delete
                             account), DeleteAccountModal, ResetPasswordModal (opens on the
                             PASSWORD_RECOVERY auth event), SyncStatus
-src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms
+src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms, Admin
 ```
 Data flow: App holds one `UserState`, saved to localStorage on every change, but only once that
 account's own data is loaded (`stateOwner` ref), so the empty startup state never overwrites it.
@@ -85,6 +86,11 @@ sends a Supabase reset email that returns to the site root.
 Each new report is emailed: trigger `feedback_email_notify` (migration 20261217, needs CRON_SECRET
 pasted in) posts the row via pg_net to `/api/feedback-notify`, which sends it with Resend
 (env `RESEND_API_KEY`, `FEEDBACK_EMAIL`, optional `FEEDBACK_FROM`; Reply goes to the user).
+
+Admin page: `/admin` (signed in) shows sign-ups, active people, AI use, feedback and the newest
+accounts from `api/admin/stats.js`. Access is by Supabase user ID in the Vercel env var
+`ADMIN_USER_IDS` (comma list; IDs, not emails, because email confirmation is off). A signed-in
+non-admin sees their own ID so the owner can copy it into Vercel. No admin data ships in the bundle.
 
 ## Commands (run from the project root)
 - Install: `npm install`

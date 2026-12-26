@@ -67,10 +67,13 @@ const PlanView = lazy(() => import('./views/PlanView').then((m) => ({ default: m
 const GoalsView = lazy(() => import('./views/GoalsView').then((m) => ({ default: m.GoalsView })));
 const HabitsView = lazy(() => import('./views/HabitsView').then((m) => ({ default: m.HabitsView })));
 const CoachView = lazy(() => import('./views/CoachView').then((m) => ({ default: m.CoachView })));
+const AdminView = lazy(() => import('./views/AdminView').then((m) => ({ default: m.AdminView })));
 const PrivacyView = lazy(() => import('./views/PrivacyView').then((m) => ({ default: m.PrivacyView })));
 const TermsView = lazy(() => import('./views/TermsView').then((m) => ({ default: m.TermsView })));
 
 const PUBLIC_VIEWS: ViewId[] = ['landing', 'privacy', 'terms'];
+/** Where signing in lands: Today, or the admin page when the address is /admin. */
+const homeAfterSignIn = (): ViewId => (window.location.pathname.toLowerCase() === '/admin' ? 'admin' : 'dashboard');
 
 /**
  * Combine habits saved in the cloud with ones only on this device.
@@ -212,6 +215,7 @@ export const App = () => {
     const path = window.location.pathname.replace(/^\//, '').toLowerCase();
     if (path === 'privacy') setView('privacy');
     else if (path === 'terms') setView('terms');
+    else if (path === 'admin') setView('admin');
 
     getStartupUser().then(async ({ user: u, deletedId }) => {
       if (u) {
@@ -219,6 +223,11 @@ export const App = () => {
         setView((v) => (v === 'landing' ? 'dashboard' : v));
         loadCloudData(u);
         return;
+      }
+      // Signed out on /admin: show the sign-in sheet over the landing page.
+      if (path === 'admin') {
+        setView('landing');
+        setAuthOpen(true);
       }
       // The account was deleted elsewhere: remove this device's copy and its session.
       if (deletedId) {
@@ -238,7 +247,7 @@ export const App = () => {
       setUser(u);
       if (u) {
         setAuthOpen(false);
-        setView((v) => (v === 'landing' ? 'dashboard' : v));
+        setView((v) => (v === 'landing' ? homeAfterSignIn() : v));
         loadCloudData(u);
       } else {
         setOnboardingOpen(false);
@@ -657,7 +666,7 @@ export const App = () => {
     return result;
   };
 
-  const inWorkspace = !!user && !PUBLIC_VIEWS.includes(view);
+  const inWorkspace = !!user && !PUBLIC_VIEWS.includes(view) && view !== 'admin';
 
   return (
     <div className="min-h-screen bg-parchment text-ink flex flex-col font-sans">
@@ -690,6 +699,14 @@ export const App = () => {
             <LandingView
               onLaunchApp={() => navigate('dashboard')}
               onNavigate={navigate}
+            />
+          )}
+          {view === 'admin' && user && (
+            <AdminView
+              onBack={() => {
+                window.history.replaceState(null, '', '/');
+                navigate('dashboard');
+              }}
             />
           )}
           {view === 'privacy' && <PrivacyView onBack={() => navigate('landing')} />}
@@ -761,7 +778,7 @@ export const App = () => {
           setUser(u);
           await loadCloudData(u);
           setAuthOpen(false);
-          setView('dashboard');
+          setView(homeAfterSignIn());
         }}
       />
       <AIPlanModal

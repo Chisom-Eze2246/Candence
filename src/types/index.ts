@@ -11,7 +11,8 @@ export type ViewId =
   | 'habits'
   | 'coach'
   | 'privacy'
-  | 'terms';
+  | 'terms'
+  | 'admin';
 
 export interface Task {
   id: string;
