@@ -256,7 +256,8 @@ export const App = () => {
         setCloudLoaded(false);
         stateOwner.current = null;
         setState(loadState(null, null));
-        setView('landing');
+        // Signed out: leave public pages (Privacy, Terms) open, move everything else to the landing page.
+        setView((v) => (PUBLIC_VIEWS.includes(v) ? v : 'landing'));
       }
     });
     return () => sub.unsubscribe();
