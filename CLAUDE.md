@@ -55,6 +55,7 @@ src/services/push.ts        service worker registration, push subscribe/unsubscr
 src/services/outbox.ts      offline-safe saving: failed task/goal/habit writes wait in localStorage
                             and retry (online, foreground, every 30 s, on load); SyncStatus shows it
 src/services/goals.ts       goalProgress(): one progress number for a goal (linked tasks + steps)
+src/services/analytics.ts   Vercel Web Analytics filter: drops /admin, keeps only utm_*/ref/src query params
 src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
 src/components/common/      AppIcon, TaskRow (the one task row used by Today and Planner), Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
                             AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
@@ -91,6 +92,10 @@ Admin page: `/admin` (signed in) shows sign-ups, active people, AI use, feedback
 accounts from `api/admin/stats.js`. Access is by Supabase user ID in the Vercel env var
 `ADMIN_USER_IDS` (comma list; IDs, not emails, because email confirmation is off). A signed-in
 non-admin sees their own ID so the owner can copy it into Vercel. No admin data ships in the bundle.
+
+Visitor analytics: Vercel Web Analytics (`<Analytics>` in main.tsx, cookieless, page views only;
+enable it in Vercel > Analytics). Share links with `?utm_source=tiktok` or `?ref=<name>` to see
+which channel brings visitors. Views are not URLs, so in-app screens don't appear as separate pages.
 
 ## Commands (run from the project root)
 - Install: `npm install`

@@ -80,7 +80,9 @@ export const PrivacyView = ({ onBack }: PrivacyViewProps) => (
           </p>
           <ul className="list-disc list-inside text-stone text-sm space-y-2 pl-2">
             <li>
-              <strong className="text-ink">Vercel:</strong> Application hosting, edge delivery, and analytics.
+              <strong className="text-ink">Vercel:</strong> Application hosting, edge delivery, and visitor analytics.
+              The analytics use no cookies and record only anonymous page visits (such as which page was opened,
+              the referring site, country and device type), never your tasks, goals or account details.
             </li>
             <li>
               <strong className="text-ink">Supabase:</strong> Managed Postgres cloud database and authentication
