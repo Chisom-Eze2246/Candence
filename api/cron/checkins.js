@@ -6,7 +6,7 @@
 // Server env vars (Vercel): CRON_SECRET, SUPABASE_SERVICE_ROLE_KEY, VITE_VAPID_PUBLIC_KEY,
 // VAPID_PRIVATE_KEY, optional VAPID_SUBJECT and APP_URL.
 
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createECDH, createHash, timingSafeEqual } from 'node:crypto';
 import webpush from 'web-push';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tvggcdlmnomeotvibzki.supabase.co';
@@ -107,18 +107,67 @@ const sameSecret = (given, expected) => {
   return timingSafeEqual(a, b);
 };
 
+/** Env values pasted with spaces, new lines or quotes around them still work. */
+const cleanEnv = (v) => String(v || '').trim().replace(/^["']+|["']+$/g, '').trim();
+
+/** VAPID subject must be a URL or mailto:. Accept a bare email too. */
+const vapidSubject = () => {
+  const s = cleanEnv(process.env.VAPID_SUBJECT);
+  if (!s) return APP_URL;
+  if (/^(https?:|mailto:)/i.test(s)) return s;
+  return s.includes('@') ? `mailto:${s}` : APP_URL;
+};
+
+/**
+ * Explains what is wrong with the VAPID key pair, without revealing either key:
+ * wrong format, wrong length, or a private key that doesn't belong to the public key.
+ */
+const vapidProblem = (publicKey, privateKey) => {
+  const b64 = /^[A-Za-z0-9_-]+$/;
+  if (!b64.test(publicKey)) return 'VITE_VAPID_PUBLIC_KEY has characters a key cannot have (check for spaces or "=").';
+  if (!b64.test(privateKey)) return 'VAPID_PRIVATE_KEY has characters a key cannot have (check for spaces or "=").';
+  const pub = Buffer.from(publicKey, 'base64url');
+  const priv = Buffer.from(privateKey, 'base64url');
+  if (pub.length !== 65) return 'VITE_VAPID_PUBLIC_KEY is the wrong length. It should be the public key (about 87 characters).';
+  if (priv.length !== 32) {
+    return priv.length === 65
+      ? 'VAPID_PRIVATE_KEY looks like the public key. Paste the private key (about 43 characters).'
+      : 'VAPID_PRIVATE_KEY is the wrong length. It should be the private key (about 43 characters).';
+  }
+  try {
+    const ecdh = createECDH('prime256v1');
+    ecdh.setPrivateKey(priv);
+    if (!ecdh.getPublicKey().equals(pub)) {
+      return 'VAPID_PRIVATE_KEY and VITE_VAPID_PUBLIC_KEY are from different key pairs. Use both halves of the same pair.';
+    }
+  } catch {
+    return 'VAPID_PRIVATE_KEY is not a valid key.';
+  }
+  return null;
+};
+
 export default async function handler(req, res) {
-  const secret = process.env.CRON_SECRET;
+  const secret = cleanEnv(process.env.CRON_SECRET);
   const auth = req.headers.authorization || '';
   if (!secret || !sameSecret(auth, `Bearer ${secret}`)) return res.status(401).json({ error: 'Unauthorized' });
 
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const publicKey = process.env.VITE_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  if (!serviceKey || !publicKey || !privateKey) {
-    return res.status(503).json({ error: 'Notifications are not configured.' });
+  const serviceKey = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const publicKey = cleanEnv(process.env.VITE_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY);
+  const privateKey = cleanEnv(process.env.VAPID_PRIVATE_KEY);
+  const missing = [
+    !serviceKey && 'SUPABASE_SERVICE_ROLE_KEY',
+    !publicKey && 'VITE_VAPID_PUBLIC_KEY',
+    !privateKey && 'VAPID_PRIVATE_KEY',
+  ].filter(Boolean);
+  if (missing.length) return res.status(503).json({ error: 'Notifications are not configured.', missing });
+  const keyProblem = vapidProblem(publicKey, privateKey);
+  if (keyProblem) return res.status(503).json({ error: 'Notification keys are not valid.', problem: keyProblem });
+  try {
+    webpush.setVapidDetails(vapidSubject(), publicKey, privateKey);
+  } catch (err) {
+    // web-push messages describe the format problem and never include the key itself.
+    return res.status(503).json({ error: 'Notification keys are not valid.', problem: String(err?.message || err) });
   }
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || APP_URL, publicKey, privateKey);
 
   const result = { checked: 0, sent: 0, removed: 0, failed: 0 };
   try {
@@ -184,6 +233,6 @@ export default async function handler(req, res) {
     return res.status(200).json(result);
   } catch (err) {
     console.error('Check-in notifications failed:', err.message);
-    return res.status(500).json({ error: 'Check-in notifications failed.', ...result });
+    return res.status(500).json({ error: 'Check-in notifications failed.', detail: String(err?.message || err).slice(0, 200), ...result });
   }
 }
