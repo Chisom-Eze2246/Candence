@@ -137,8 +137,12 @@ which channel brings visitors. Views are not URLs, so in-app screens don't appea
   wine = system blue accent (text-wine uses a darker blue for contrast), violet = indigo,
   lilac = blue tint, lagoon = dark band. System font stack (no web fonts). Type scale follows
   iOS text styles (text-xs 13, sm 15, base 17 ...; nothing under 11px). Every text pair must
-  reach 4.5:1 in both modes; recheck when changing colors. Frosted `.glass` only for navigation
-  and controls, never behind body text. Modals are bottom sheets on phones (`sheet-in`,
+  reach 4.5:1 in both modes; recheck when changing colors. Everything should feel like Apple made
+  it (iOS look and behavior first). Liquid Glass (`.glass`, plus `.glass-float` for free-floating
+  pieces, `.glass-lens` for the selected tab, `.glass-press` for a spring on tap, `.glass-edge-bottom`
+  for the top bar's scroll edge) only on the floating layer: top bar, tab bar, floating coach button,
+  toasts. Never behind body text, cards, lists or sheets. Reduce Transparency and Increase Contrast
+  fall back to solid bars. Modals are bottom sheets on phones (`sheet-in`,
   `sheet-grabber`). Overlays use bg-black/40, never bg-ink (ink turns white in dark mode).
   Branding: the app icon (`AppIcon`, public/favicon.svg) is the logo in the top bar, sign-in,
   onboarding and footer. The mascot (`MascotAvatar`) is only for the AI coach: Coach view, floating
@@ -153,6 +157,14 @@ which channel brings visitors. Views are not URLs, so in-app screens don't appea
   `toISOString().split('T')[0]` (UTC, wrong day near midnight).
 - Schema changes go in `supabase_schema.sql` and must be applied in Supabase before deploying code
   that depends on them.
+
+## Design references
+- open-ui library (github.com/21ar/open-ui, MIT; same content as openui.lol, whose MCP is not out yet):
+  phone recordings of app interactions with a DESIGN.md guide each. Fetch only what you need with a
+  sparse, blob-less clone into the scratchpad (`guides/index.json` maps app names to guides), and pull
+  frames from `video.mp4` with ffmpeg. Planner and habit apps in it: Things 3, Tiimo, Clear, Days,
+  Superlist, Twodos, Sortd, Gentler Streak, Not Boring Habits, Habitastic. Study, don't copy.
+- Mobbin MCP needs a paid Mobbin plan (the account is on the free plan).
 
 ## Known gaps
 - No URL routing beyond /privacy and /terms.
