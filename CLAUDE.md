@@ -61,6 +61,8 @@ src/services/weekReview.ts  weekly review: last 7 days summed up, coach message,
 src/services/goals.ts       goalProgress(): one progress number for a goal (linked tasks + steps)
 src/services/analytics.ts   Vercel Web Analytics filter: drops /admin, keeps only utm_*/ref/src query params
 src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
+src/components/common/motion.tsx  small feedback animations: DrawCheck, Burst (sparks), Bump, useFlip
+                            (rows slide when reordered), useSwipeRight (swipe a task row to check it), useFirstShow
 src/components/common/      AppIcon, TaskRow (the one task row used by Today and Planner), Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
                             AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
