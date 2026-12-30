@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronRight, Moon, Plus, Sparkles, Sun, Sunrise, Sunset, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Check, ChevronRight, Moon, Plus, Sparkles, Sun, Sunrise, Sunset, X, type LucideIcon } from 'lucide-react';
 import { MascotAvatar } from '../components/common/MascotAvatar';
 import { TaskRow, taskTime } from '../components/common/TaskRow';
 import type { EnergyLevel, Task, UserState, ViewId } from '../types';
@@ -15,6 +15,10 @@ interface DashboardViewProps {
   onNavigate(v: ViewId): void;
   onOpenNewTask(): void;
   onOpenAIPlanner(): void;
+  onOpenWeekReview(): void;
+  /** Sundays and Mondays, until the review is opened or dismissed. */
+  suggestWeekReview: boolean;
+  onDismissWeekReview(): void;
 }
 
 const ENERGY: { level: EnergyLevel; label: string }[] = [
@@ -107,6 +111,9 @@ export const DashboardView = ({
   onNavigate,
   onOpenNewTask,
   onOpenAIPlanner,
+  onOpenWeekReview,
+  suggestWeekReview,
+  onDismissWeekReview,
 }: DashboardViewProps) => {
   const now = useMinute();
   const isDesktop = useIsDesktop();
@@ -224,11 +231,17 @@ export const DashboardView = ({
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
             {greetingFor(nowMins)}, {state.name}
           </h1>
+          {state.primaryFocus && (
+            <p className="text-sm text-stone">
+              This week: <span className="text-ink font-medium">{state.primaryFocus}</span>
+            </p>
+          )}
         </div>
         <div className="hidden md:flex gap-2">{actions(true)}</div>
       </header>
 
       <div className="hidden md:block">{coachRow(true)}</div>
+
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-6">
@@ -315,6 +328,34 @@ export const DashboardView = ({
             <div className="flex gap-2">{actions(false)}</div>
             {coachRow(false)}
           </div>
+
+          {suggestWeekReview && (
+            <section
+              aria-label="Your week"
+              className="flex items-center gap-3 p-4 sm:p-5 rounded-3xl bg-paper border border-mist"
+            >
+              <span className="w-10 h-10 rounded-2xl bg-lilac flex items-center justify-center text-wine shrink-0">
+                <CalendarCheck className="w-5 h-5" />
+              </span>
+              <div className="flex-1 min-w-0">
+                <h2 className="text-sm sm:text-base font-semibold text-ink">Your week is ready</h2>
+                <p className="text-xs sm:text-sm text-stone">See what you did and pick a focus for next week.</p>
+              </div>
+              <button
+                onClick={onOpenWeekReview}
+                className="shrink-0 min-h-[40px] px-4 rounded-xl bg-wine text-white text-sm font-semibold hover:opacity-90"
+              >
+                Review
+              </button>
+              <button
+                onClick={onDismissWeekReview}
+                aria-label="Not now"
+                className="shrink-0 p-1.5 -mr-1 rounded-xl text-stone hover:text-ink hover:bg-parchment"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </section>
+          )}
 
           {/* The day */}
           {all.length > 0 && (
@@ -452,6 +493,15 @@ export const DashboardView = ({
               </ul>
             )}
           </section>
+
+          <button
+            onClick={onOpenWeekReview}
+            className="w-full min-h-[48px] px-5 rounded-3xl bg-paper border border-mist flex items-center gap-3 text-left hover:border-wine transition-colors"
+          >
+            <CalendarCheck className="w-5 h-5 text-wine shrink-0" />
+            <span className="flex-1 text-sm font-semibold text-ink">Look back at your week</span>
+            <ChevronRight className="w-4 h-4 text-stone" />
+          </button>
         </aside>
       </div>
     </div>

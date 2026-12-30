@@ -56,6 +56,7 @@ src/services/push.ts        service worker registration, push subscribe/unsubscr
 src/services/outbox.ts      offline-safe saving: failed task/goal/habit writes wait in localStorage
                             and retry (online, foreground, every 30 s, on load); SyncStatus shows it
 src/services/chat.ts        coach chat across devices: merge cloud + device history, upload what's missing
+src/services/weekReview.ts  weekly review: last 7 days summed up, coach message, when to suggest it
 src/services/goals.ts       goalProgress(): one progress number for a goal (linked tasks + steps)
 src/services/analytics.ts   Vercel Web Analytics filter: drops /admin, keeps only utm_*/ref/src query params
 src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
@@ -65,7 +66,8 @@ src/components/common/      AppIcon, TaskRow (the one task row used by Today and
                             DailyRhythmModal (Navbar bell / mobile menu), RhythmFields,
                             FeedbackModal, SettingsModal (Navbar gear / "Settings" in mobile menu:
                             Appearance, daily rhythm, tour, feedback, legal, sign out, delete
-                            account), DeleteAccountModal, ResetPasswordModal (opens on the
+                            account), DeleteAccountModal, WeeklyReviewModal (Today card on Sun/Mon
+                            + "Look back at your week"), ResetPasswordModal (opens on the
                             PASSWORD_RECOVERY auth event), SyncStatus
 src/views/                  Landing, Dashboard, Plan (Planner), Goals, Habits, Coach, Privacy, Terms, Admin
 ```
