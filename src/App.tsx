@@ -16,6 +16,7 @@ import type {
   ViewId,
 } from './types';
 import {
+  fetchChatMessages,
   fetchCheckins,
   fetchGoals,
   fetchHabits,
@@ -28,8 +29,10 @@ import {
   saveProfile,
   signOut,
   signOutLocal,
+  saveChatMessages,
   syncCheckin,
 } from './services/supabase';
+import { mergeChat, missingFromCloud } from './services/chat';
 import {
   applyPending,
   deleteGoal,
@@ -118,6 +121,7 @@ const assistantMessage = (id: string, text: string): ChatMessage => ({
   sender: 'assistant',
   text,
   timestamp: nowTime(),
+  createdAt: new Date().toISOString(),
 });
 
 export const App = () => {
@@ -154,12 +158,13 @@ export const App = () => {
     stateOwner.current = u.id;
     setState(loadState(u.id, u.email));
     try {
-      const [tasks, goals, profile, cloudHabits, cloudCheckins] = await Promise.all([
+      const [tasks, goals, profile, cloudHabits, cloudCheckins, cloudChat] = await Promise.all([
         fetchTasks(u.id),
         fetchGoals(u.id),
         fetchProfile(u.id),
         fetchHabits(u.id),
         fetchCheckins(u.id),
+        fetchChatMessages(u.id),
       ]);
       // Signed out (or the account turned out to be deleted) while loading: stop here.
       if (stateOwner.current !== u.id) return;
@@ -170,6 +175,13 @@ export const App = () => {
         goals: goals ?? local.goals,
         habits: cloudHabits ? mergeHabits(cloudHabits, local.habits, u.id) : local.habits,
       });
+      // Coach chat: one history from the cloud and this device. Upload what only this device has.
+      // A failed load (null) keeps this device's copy.
+      const chatHistory = cloudChat ? mergeChat(cloudChat, local.chatHistory) : local.chatHistory;
+      if (cloudChat) {
+        const missing = missingFromCloud(cloudChat, local.chatHistory, cloudChat.length >= 300);
+        if (missing.length) saveChatMessages(missing, u.id);
+      }
       const hasData = merged.tasks.length > 0 || merged.goals.length > 0;
       const onboarded = !!(profile?.onboardingCompleted || local.onboardingCompleted || hasData);
       setState({
@@ -181,6 +193,7 @@ export const App = () => {
         tasks: merged.tasks,
         goals: merged.goals,
         habits: merged.habits,
+        chatHistory,
         checkins: cloudCheckins ? mergeCheckins(cloudCheckins, local.checkins) : local.checkins,
         wakeTime: profile?.wakeTime || local.wakeTime,
         sleepTime: profile?.sleepTime || local.sleepTime,
@@ -566,11 +579,21 @@ export const App = () => {
   /* ---------------- Coach and energy ---------------- */
 
   const sendMessage = async (text: string) => {
-    const userMsg: ChatMessage = { id: makeId('c'), sender: 'user', text, timestamp: nowTime() };
+    const userMsg: ChatMessage = {
+      id: makeId('c'),
+      sender: 'user',
+      text,
+      timestamp: nowTime(),
+      createdAt: new Date().toISOString(),
+    };
     setState((s) => ({ ...s, chatHistory: [...s.chatHistory, userMsg] }));
+    // Saved to the cloud as it is sent. If that fails, the next load uploads it.
+    if (user?.id) saveChatMessages([userMsg], user.id);
     try {
       const reply = await generateCoachResponse(text, state);
-      setState((s) => ({ ...s, chatHistory: [...s.chatHistory, assistantMessage(makeId('c-reply'), reply)] }));
+      const replyMsg = assistantMessage(makeId('c-reply'), reply);
+      setState((s) => ({ ...s, chatHistory: [...s.chatHistory, replyMsg] }));
+      if (user?.id) saveChatMessages([replyMsg], user.id);
     } catch {
       const msg = assistantMessage(
         makeId('c-err'),

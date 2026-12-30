@@ -1,5 +1,5 @@
 import { createClient, type User } from '@supabase/supabase-js';
-import type { CheckIn, Goal, Habit, Milestone, Task, UserProfile } from '../types';
+import type { ChatMessage, CheckIn, Goal, Habit, Milestone, Task, UserProfile } from '../types';
 
 // The publishable key is designed to be public: Row-Level Security in Supabase
 // is what keeps each user's rows private. The defaults match the live project so
@@ -601,3 +601,54 @@ export const onAuthChange = (callback: (user: User | null, event: string) => voi
 };
 
 export type { User };
+
+/* ---------------- Coach chat history ---------------- */
+
+const CHAT_LOAD_LIMIT = 300;
+
+const chatFromRow = (r: Row): ChatMessage => ({
+  id: r.id,
+  sender: r.sender === 'user' ? 'user' : 'assistant',
+  text: r.text,
+  createdAt: r.created_at,
+  timestamp: new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  ...(Array.isArray(r.suggestions) && r.suggestions.length ? { suggestions: r.suggestions } : {}),
+});
+
+/** The latest messages, oldest first. Null when they can't be loaded (offline, or table not set up). */
+export const fetchChatMessages = async (userId: string): Promise<ChatMessage[] | null> => {
+  if (!supabase || !userId) return null;
+  try {
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .select('id,sender,text,suggestions,created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(CHAT_LOAD_LIMIT);
+    if (error) return null;
+    return (data || []).map(chatFromRow).reverse();
+  } catch {
+    return null;
+  }
+};
+
+/** Saves messages, skipping any already saved. Returns false if it didn't reach the cloud. */
+export const saveChatMessages = async (messages: ChatMessage[], userId: string): Promise<boolean> => {
+  if (!supabase || !userId || messages.length === 0) return true;
+  try {
+    const rows = messages
+      .filter((m) => m.text?.trim())
+      .map((m) => ({
+        id: m.id,
+        user_id: userId,
+        sender: m.sender,
+        text: m.text.slice(0, 8000),
+        suggestions: m.suggestions?.length ? m.suggestions.slice(0, 6) : null,
+        created_at: m.createdAt || new Date().toISOString(),
+      }));
+    const { error } = await supabase.from('chat_messages').upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
+    return !error;
+  } catch {
+    return false;
+  }
+};

@@ -190,6 +190,23 @@ drop policy if exists "own checkins" on public.checkins;
 create policy "own checkins" on public.checkins
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+-- Coach chat history (migration 20261230).
+create table if not exists public.chat_messages (
+  id text primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  sender text not null check (sender in ('user', 'assistant')),
+  text text not null check (char_length(text) between 1 and 8000),
+  suggestions text[],
+  created_at timestamptz not null default now()
+);
+create index if not exists chat_messages_user_created_idx on public.chat_messages (user_id, created_at desc);
+
+-- Each person can read, add and remove only their own messages.
+alter table public.chat_messages enable row level security;
+drop policy if exists "own chat messages" on public.chat_messages;
+create policy "own chat messages" on public.chat_messages
+  for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
 -- 3. Phone and browser push subscriptions, one row per device.
 create table if not exists public.push_subscriptions (
   endpoint text primary key,
@@ -272,7 +289,7 @@ begin
   -- Children first (milestones point at goals, tasks may point at goals).
   foreach t in array array[
     'milestones', 'tasks', 'goals', 'habits', 'checkins',
-    'push_subscriptions', 'ai_usage', 'feedback'
+    'push_subscriptions', 'ai_usage', 'feedback', 'chat_messages'
   ] loop
     if to_regclass('public.' || t) is not null then
       execute format('delete from public.%I where user_id = $1', t) using uid;

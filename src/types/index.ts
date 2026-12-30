@@ -80,6 +80,8 @@ export interface ChatMessage {
   sender: 'user' | 'assistant';
   text: string;
   timestamp: string;
+  /** When it was sent (ISO). Older device-only messages may not have it. */
+  createdAt?: string;
   suggestions?: string[];
 }
 
