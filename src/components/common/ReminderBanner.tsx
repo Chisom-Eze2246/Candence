@@ -10,6 +10,8 @@ interface ReminderBannerProps {
   onOpenPlanner: () => void;
   /** Keep sending alerts but show nothing (Today and Coach have their own "up next"). */
   quiet?: boolean;
+  /** Phone or desktop alerts for tasks (Settings > Reminders and check-ins). */
+  alerts?: boolean;
 }
 
 /** How long before a task's due time it counts as "starting soon". */
@@ -73,7 +75,7 @@ const describe = ({ kind, minutes }: Reminder) => {
   return `${hours} hr${hours > 1 ? 's' : ''} overdue`;
 };
 
-export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner, quiet = false }: ReminderBannerProps) => {
+export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner, quiet = false, alerts = true }: ReminderBannerProps) => {
   const [now, setNow] = useState(() => new Date());
   const [dismissed, setDismissed] = useState<string[]>(() => readIds(dismissedKey()));
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() =>
@@ -89,7 +91,7 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner, quiet = fal
 
   // Phone or desktop alert once per task per day, when the user allowed them.
   useEffect(() => {
-    if (permission !== 'granted') return;
+    if (permission !== 'granted' || !alerts) return;
     const notified = readIds(notifiedKey());
     const fresh = reminders.filter((r) => r.kind === 'soon' && !notified.includes(r.task.id));
     if (fresh.length === 0) return;
@@ -97,11 +99,13 @@ export const ReminderBanner = ({ tasks, onToggleTask, onOpenPlanner, quiet = fal
       showLocalNotification(`Coming up: ${r.task.title}`, {
         body: `${describe(r)} · ${r.task.dueTime}`,
         icon: '/icon-192.png',
-        tag: `candence-${r.task.id}`,
+        badge: '/badge-96.png',
+        // Same tag as the server's push for this task, so a phone never shows it twice.
+        tag: `candence-task-${r.task.id}`,
       });
     });
     writeIds(notifiedKey(), [...notified, ...fresh.map((r) => r.task.id)]);
-  }, [reminders, permission]);
+  }, [reminders, permission, alerts]);
 
   // On screen, only what's starting soon or just slipped (older ones live on Today).
   const onScreen = reminders.filter((r) => r.kind === 'soon' || r.minutes <= 60);

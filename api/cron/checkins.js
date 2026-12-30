@@ -1,7 +1,8 @@
 // Vercel function: GET or POST /api/cron/checkins
 // Called every 15 minutes by a scheduled job in Supabase (pg_cron, see supabase/cron_checkins.sql).
 // Sends each user's morning check-in and evening reflection notification at their local time,
-// once per day, to every device they turned notifications on for.
+// once per day, and a reminder shortly before each task that has a time, to every device they
+// turned notifications on for.
 //
 // Server env vars (Vercel): CRON_SECRET, SUPABASE_SERVICE_ROLE_KEY, VITE_VAPID_PUBLIC_KEY,
 // VAPID_PRIVATE_KEY, optional VAPID_SUBJECT and APP_URL.
@@ -59,6 +60,38 @@ export function dueKind(profile, local) {
     inWindow(profile.evening_reflection_time || '21:30')
   ) return 'evening';
   return null;
+}
+
+/** Remind from this many minutes before a task's time until this many minutes after it.
+ *  The window is wider than the 15-minute schedule, so every task gets one chance. */
+const TASK_BEFORE_MIN = 20;
+const TASK_AFTER_MIN = 10;
+/** At most this many task alerts per person per run, so a busy hour is not a wall of buzzes. */
+const TASK_ALERTS_PER_RUN = 3;
+
+/** Minutes from now until the task's time, if it is inside the reminder window, else null. */
+export function taskReminderOffset(task, local) {
+  if (task.completed || !task.due_time || task.due_date !== local.date) return null;
+  const due = toMinutes(task.due_time);
+  if (due === null) return null;
+  const diff = due - local.minutes;
+  return diff <= TASK_BEFORE_MIN && diff >= -TASK_AFTER_MIN ? diff : null;
+}
+
+/** The value saved on a task once reminded. A task moved to a new day or time is reminded again. */
+export const reminderKey = (task) => `${task.due_date} ${String(task.due_time).slice(0, 5)}`;
+
+export function taskMessage(task, diff) {
+  const time = String(task.due_time).slice(0, 5);
+  const title = String(task.title || 'Your task').slice(0, 80);
+  const when = diff > 0 ? `Starts in ${diff} min` : diff === 0 ? 'Starting now' : `Was due at ${time}`;
+  return {
+    title: `Coming up: ${title}`,
+    body: diff >= 0 ? `${when} · ${time}` : when,
+    url: '/',
+    tag: `candence-task-${task.id}`,
+    renotify: false,
+  };
 }
 
 /** Notification text, tuned to the time of day and the user's own day. */
@@ -132,17 +165,83 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'Notification keys are not valid.', problem: String(err?.message || err) });
   }
 
-  const result = { checked: 0, sent: 0, removed: 0, failed: 0 };
+  const result = { checked: 0, sent: 0, removed: 0, failed: 0, taskReminders: 0 };
+
+  /** Send one message to every device of one person. */
+  const sendTo = async (subs, userId, message, ttl) => {
+    for (const sub of subs.filter((s) => s.user_id === userId)) {
+      try {
+        await webpush.sendNotification(
+          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          JSON.stringify(message),
+          { TTL: ttl, urgency: 'normal' },
+        );
+        result.sent++;
+      } catch (err) {
+        if (err.statusCode === 404 || err.statusCode === 410) {
+          // The device unsubscribed or the browser was reset: forget it.
+          await rest(`push_subscriptions?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, serviceKey, { method: 'DELETE' });
+          result.removed++;
+        } else {
+          console.warn('Push failed:', err.statusCode, err.body || err.message);
+          result.failed++;
+        }
+      }
+    }
+  };
+
+  /** Remind each person about tasks whose time is coming up, once per task and time. */
+  const sendTaskReminders = async (profiles, subs) => {
+    const people = profiles
+      .filter((p) => p.task_reminders_enabled !== false)
+      .map((p) => ({ profile: p, local: localNow(p.timezone) }));
+    if (people.length === 0) return;
+    const dates = [...new Set(people.map((x) => x.local.date))];
+    let tasks;
+    try {
+      tasks = await rest(
+        `tasks?select=id,user_id,title,due_date,due_time,completed,reminder_sent_for` +
+          `&user_id=in.${inList(people.map((x) => x.profile.id))}&completed=eq.false` +
+          `&due_date=in.${inList(dates)}&due_time=not.is.null`,
+        serviceKey,
+      );
+    } catch (err) {
+      // Most likely the reminder_sent_for column is not added yet: check-ins still go out.
+      result.taskReminderError = String(err?.message || err).slice(0, 200);
+      return;
+    }
+    for (const { profile, local } of people) {
+      const dueNow = (tasks || [])
+        .filter((t) => t.user_id === profile.id && t.reminder_sent_for !== reminderKey(t))
+        .map((t) => ({ task: t, diff: taskReminderOffset(t, local) }))
+        .filter((x) => x.diff !== null)
+        .sort((a, b) => a.diff - b.diff)
+        .slice(0, TASK_ALERTS_PER_RUN);
+      for (const { task, diff } of dueNow) {
+        // Claim the reminder first, only if no other run did, so it is never sent twice.
+        const key = reminderKey(task);
+        const claimed = await rest(
+          `tasks?id=eq.${encodeURIComponent(task.id)}&user_id=eq.${profile.id}` +
+            `&or=(reminder_sent_for.is.null,reminder_sent_for.neq.${encodeURIComponent(`"${key}"`)})`,
+          serviceKey,
+          { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ reminder_sent_for: key }) },
+        );
+        if (!claimed?.length) continue;
+        result.taskReminders++;
+        await sendTo(subs, profile.id, taskMessage(task, diff), 60 * 30);
+      }
+    }
+  };
+
   try {
     const subs = await rest('push_subscriptions?select=endpoint,user_id,p256dh,auth', serviceKey);
     if (!subs?.length) return res.status(200).json(result);
     const userIds = [...new Set(subs.map((s) => s.user_id))];
 
-    const profiles = await rest(
-      `profiles?select=id,full_name,timezone,wake_time,morning_checkin_time,evening_reflection_time,` +
-        `morning_checkin_enabled,evening_reflection_enabled,last_morning_push,last_evening_push&id=in.${inList(userIds)}`,
-      serviceKey,
-    );
+    // "*" so this still works before newer columns (like task_reminders_enabled) exist.
+    const profiles = await rest(`profiles?select=*&id=in.${inList(userIds)}`, serviceKey);
+
+    await sendTaskReminders(profiles || [], subs);
 
     const due = [];
     for (const p of profiles || []) {
@@ -172,30 +271,11 @@ export default async function handler(req, res) {
 
       const mine = (tasks || []).filter((t) => t.user_id === profile.id && t.due_date === local.date);
       const message = buildMessage(kind, profile, { total: mine.length, done: mine.filter((t) => t.completed).length });
-
-      for (const sub of subs.filter((s) => s.user_id === profile.id)) {
-        try {
-          await webpush.sendNotification(
-            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            JSON.stringify(message),
-            { TTL: 60 * 60 * 3, urgency: 'normal' },
-          );
-          result.sent++;
-        } catch (err) {
-          if (err.statusCode === 404 || err.statusCode === 410) {
-            // The device unsubscribed or the browser was reset: forget it.
-            await rest(`push_subscriptions?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, serviceKey, { method: 'DELETE' });
-            result.removed++;
-          } else {
-            console.warn('Push failed:', err.statusCode, err.body || err.message);
-            result.failed++;
-          }
-        }
-      }
+      await sendTo(subs, profile.id, message, 60 * 60 * 3);
     }
     return res.status(200).json(result);
   } catch (err) {
-    console.error('Check-in notifications failed:', err.message);
+    console.error('Notifications failed:', err.message);
     return res.status(500).json({ error: 'Check-in notifications failed.', detail: String(err?.message || err).slice(0, 200), ...result });
   }
 }

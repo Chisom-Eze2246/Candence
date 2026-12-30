@@ -115,6 +115,8 @@ export interface DailyRhythm {
   eveningReflectionTime: string;
   morningCheckinEnabled: boolean;
   eveningReflectionEnabled: boolean;
+  /** Alert a few minutes before a task's time, also as a phone notification. */
+  taskRemindersEnabled: boolean;
   /** IANA time zone, e.g. "Africa/Lagos". Used to send notifications at local time. */
   timezone: string;
 }
