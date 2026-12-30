@@ -18,7 +18,8 @@ self.addEventListener('push', (event) => {
       icon: '/icon-192.png',
       badge: '/badge-96.png',
       tag: data.tag || 'candence',
-      renotify: true,
+      // Task reminders replace the same alert quietly if the open app already showed it.
+      renotify: data.renotify !== false,
       data: { url: data.url || '/' },
     }),
   );

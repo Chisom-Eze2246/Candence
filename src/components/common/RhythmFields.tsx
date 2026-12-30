@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, BellOff, CircleCheck, Moon, Share, Smartphone, Sun } from 'lucide-react';
+import { Bell, BellOff, CircleCheck, Clock, Moon, Share, Smartphone, Sun } from 'lucide-react';
 import type { DailyRhythm } from '../../types';
 import { fromMinutes, toMinutes } from '../../services/storage';
 import { disablePush, enablePush, getPushSupport, isPushEnabled } from '../../services/push';
@@ -205,9 +205,23 @@ export const RhythmFields = ({ value, onChange, userId }: RhythmFieldsProps) => 
             label="Evening reflection"
           />
         </div>
+        <div className="flex items-center gap-3 p-3 rounded-xl border border-mist bg-paper">
+          <Clock className="w-4 h-4 text-wine shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-semibold text-ink">Task reminders</div>
+            <div className="text-[12px] text-stone">A nudge about 15 minutes before a task's time.</div>
+          </div>
+          <Toggle
+            on={value.taskRemindersEnabled !== false}
+            onClick={() => set({ taskRemindersEnabled: value.taskRemindersEnabled === false })}
+            label="Task reminders"
+          />
+        </div>
       </div>
 
-      {(value.morningCheckinEnabled || value.eveningReflectionEnabled) && <NotificationSetup userId={userId} />}
+      {(value.morningCheckinEnabled || value.eveningReflectionEnabled || value.taskRemindersEnabled !== false) && (
+        <NotificationSetup userId={userId} />
+      )}
     </div>
   );
 };

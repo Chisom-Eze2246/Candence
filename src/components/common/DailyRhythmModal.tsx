@@ -20,6 +20,7 @@ export const pickRhythm = (s: DailyRhythm): DailyRhythm => ({
   eveningReflectionTime: s.eveningReflectionTime,
   morningCheckinEnabled: s.morningCheckinEnabled,
   eveningReflectionEnabled: s.eveningReflectionEnabled,
+  taskRemindersEnabled: s.taskRemindersEnabled !== false,
   timezone: s.timezone,
 });
 

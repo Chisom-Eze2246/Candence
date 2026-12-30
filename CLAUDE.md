@@ -24,7 +24,8 @@ daily AI limit, habit cloud sync) was then rebuilt on top of it.
   Never prefix them with `VITE_`.
 - Phone notifications (web push): `public/sw.js` service worker; `src/services/push.ts` subscribes
   and stores rows in `push_subscriptions`. `api/cron/checkins.js` sends the morning check-in and
-  evening reflection pushes. Supabase pg_cron (`supabase/cron_checkins.sql`) calls it every 15
+  evening reflection pushes, and task reminders (20 min before to 10 min after a task's time, once
+  per task and time via `tasks.reminder_sent_for`; off with `profiles.task_reminders_enabled`). Supabase pg_cron (`supabase/cron_checkins.sql`) calls it every 15
   minutes with `Authorization: Bearer CRON_SECRET` (Vercel Hobby cron is daily only).
   Env vars: `VITE_VAPID_PUBLIC_KEY` (public, build time, so redeploy after changing it),
   `VAPID_PRIVATE_KEY`, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` (server only), optional
@@ -153,6 +154,7 @@ which channel brings visitors. Views are not URLs, so in-app screens don't appea
 
 ## Known gaps
 - No URL routing beyond /privacy and /terms.
-- Task due-time reminders only fire while the app is open; only check-ins are pushed.
+- Task reminders are pushed only to devices that turned on phone notifications; reminder timing
+  follows the 15-minute schedule, so one arrives up to 20 minutes before the task's time.
 - Push needs the VAPID keys, CRON_SECRET, service role key and the pg_cron job to be set up.
 - The AI limit counts a request even if Gemini then fails.

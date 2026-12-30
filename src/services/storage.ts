@@ -104,6 +104,7 @@ export const createFreshState = (rawName = 'Friend'): UserState => {
     eveningReflectionTime: '21:30',
     morningCheckinEnabled: true,
     eveningReflectionEnabled: true,
+    taskRemindersEnabled: true,
     timezone: browserTimezone(),
     checkins: [],
     tourCompleted: false,

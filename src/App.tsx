@@ -205,6 +205,7 @@ export const App = () => {
         eveningReflectionTime: profile?.eveningReflectionTime || local.eveningReflectionTime,
         morningCheckinEnabled: profile?.morningCheckinEnabled ?? local.morningCheckinEnabled,
         eveningReflectionEnabled: profile?.eveningReflectionEnabled ?? local.eveningReflectionEnabled,
+        taskRemindersEnabled: profile?.taskRemindersEnabled ?? local.taskRemindersEnabled ?? true,
         timezone: profile?.timezone || local.timezone,
         tourCompleted: !!(profile?.tourCompleted || local.tourCompleted),
       });
@@ -737,6 +738,7 @@ export const App = () => {
         {inWorkspace && (
           <ReminderBanner
             tasks={state.tasks}
+            alerts={state.taskRemindersEnabled !== false}
             onToggleTask={toggleTask}
             onOpenPlanner={() => navigate('plan')}
             quiet={view === 'dashboard' || view === 'coach'}

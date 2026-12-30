@@ -336,6 +336,7 @@ export const fetchProfile = async (userId: string): Promise<UserProfile | null> 
       eveningReflectionTime: data.evening_reflection_time || undefined,
       morningCheckinEnabled: data.morning_checkin_enabled ?? undefined,
       eveningReflectionEnabled: data.evening_reflection_enabled ?? undefined,
+      taskRemindersEnabled: data.task_reminders_enabled ?? undefined,
       timezone: data.timezone || undefined,
     };
   } catch (err) {
@@ -370,13 +371,20 @@ export const saveProfile = async (userId: string, profile: UserProfile): Promise
     evening_reflection_time: profile.eveningReflectionTime,
     morning_checkin_enabled: profile.morningCheckinEnabled,
     evening_reflection_enabled: profile.eveningReflectionEnabled,
+    task_reminders_enabled: profile.taskRemindersEnabled,
     timezone: profile.timezone,
     updated_at: new Date().toISOString(),
   };
   Object.keys(row).forEach((k) => row[k] === undefined && delete row[k]);
   try {
-    const { error } = await supabase.from('profiles').upsert(row);
+    let { error } = await supabase.from('profiles').upsert(row);
     if (!error) return;
+    if (error.code === 'PGRST204' && 'task_reminders_enabled' in row) {
+      // The task reminder column is newer than the rhythm columns: try again without it.
+      delete row.task_reminders_enabled;
+      ({ error } = await supabase.from('profiles').upsert(row));
+      if (!error) return;
+    }
     if (error.code === 'PGRST204') {
       // Rhythm columns not added yet: save what the old table has.
       const base = Object.fromEntries(Object.entries(row).filter(([k]) => BASE_PROFILE_COLUMNS.includes(k)));

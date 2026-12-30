@@ -312,3 +312,12 @@ $$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- Task reminders as phone notifications (see supabase/migrations/20261231_task_reminders.sql).
+alter table public.profiles
+  add column if not exists task_reminders_enabled boolean not null default true;
+alter table public.tasks
+  add column if not exists reminder_sent_for text;
+create index if not exists tasks_reminder_idx
+  on public.tasks (due_date, user_id)
+  where completed = false and due_time is not null;
