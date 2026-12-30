@@ -7,6 +7,8 @@
 //
 // Server env vars (Vercel): ADMIN_USER_IDS, SUPABASE_SERVICE_ROLE_KEY.
 
+import { cleanEnv, vapidProblem } from '../_lib/vapid.js';
+
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tvggcdlmnomeotvibzki.supabase.co';
 const SUPABASE_ANON_KEY =
   process.env.SUPABASE_ANON_KEY || 'sb_publishable_hzbVPFQ005i1WhVvHHS07A_xqZZov3J';
@@ -80,6 +82,19 @@ async function listUsers(key) {
   return all.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
 }
 
+/** Whether phone notifications can be sent: which settings are missing, and any key problem. Never the keys. */
+const notificationStatus = () => {
+  const publicKey = cleanEnv(process.env.VITE_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY);
+  const privateKey = cleanEnv(process.env.VAPID_PRIVATE_KEY);
+  const missing = [
+    !publicKey && 'VITE_VAPID_PUBLIC_KEY',
+    !privateKey && 'VAPID_PRIVATE_KEY',
+    !cleanEnv(process.env.CRON_SECRET) && 'CRON_SECRET',
+  ].filter(Boolean);
+  const problem = publicKey && privateKey ? vapidProblem(publicKey, privateKey) : null;
+  return { ok: !missing.length && !problem, missing, problem };
+};
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed.' });
@@ -143,6 +158,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       generatedAt: new Date(now).toISOString(),
+      notifications: notificationStatus(),
       totals: {
         users: users.length,
         newUsers7: users.filter((u) => (u.created_at || '') >= since7).length,
