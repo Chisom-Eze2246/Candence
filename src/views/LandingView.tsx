@@ -50,13 +50,11 @@ const Reveal = ({ children, className = '', delay = 0 }: { children: ReactNode; 
 /** A real screenshot of the app in a simple phone frame. */
 const Phone = ({
   src,
-  darkSrc,
   alt,
   eager = false,
   className = '',
 }: {
   src: string;
-  darkSrc?: string;
   alt: string;
   eager?: boolean;
   className?: string;
@@ -71,19 +69,8 @@ const Phone = ({
       height={1266}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
-      className={`block w-full h-auto rounded-[2.1rem] ${darkSrc ? 'only-light' : ''}`}
+      className="block w-full h-auto rounded-[2.1rem]"
     />
-    {darkSrc && (
-      <img
-        src={darkSrc}
-        alt={alt}
-        width={585}
-        height={1266}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-        className="only-dark w-full h-auto rounded-[2.1rem]"
-      />
-    )}
   </div>
 );
 
@@ -395,7 +382,6 @@ export const LandingView = ({ onLaunchApp, onNavigate }: LandingViewProps) => (
             <div className="relative">
               <Phone
                 src="/screens/today-phone-light.webp"
-                darkSrc="/screens/today-phone-dark.webp"
                 alt="The Today screen: a greeting, the next task with a Mark as done button, and the day's tasks by morning, afternoon and evening"
                 eager
               />
@@ -481,16 +467,7 @@ export const LandingView = ({ onLaunchApp, onNavigate }: LandingViewProps) => (
               height={1000}
               loading="lazy"
               decoding="async"
-              className="only-light block w-full h-auto"
-            />
-            <img
-              src="/screens/today-desktop-dark.webp"
-              alt="Candence on a computer in dark mode: the Today screen"
-              width={1600}
-              height={1000}
-              loading="lazy"
-              decoding="async"
-              className="only-dark w-full h-auto"
+              className="block w-full h-auto"
             />
           </div>
         </Reveal>

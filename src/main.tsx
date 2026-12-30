@@ -4,7 +4,6 @@ import { Analytics } from '@vercel/analytics/react';
 import { App } from './App';
 import './index.css';
 import { registerServiceWorker } from './services/push';
-import { applyTheme, getThemePref } from './services/theme';
 import { cleanAnalyticsEvent } from './services/analytics';
 
 /** Shows a reload screen instead of a blank page if anything crashes. */
@@ -39,7 +38,12 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 }
 
 registerServiceWorker();
-applyTheme(getThemePref());
+// Dark mode was removed: forget any old Appearance choice saved on this device.
+try {
+  localStorage.removeItem('candence-theme');
+} catch {
+  /* storage blocked */
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

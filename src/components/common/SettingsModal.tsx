@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   Bell,
   ChevronRight,
@@ -7,15 +7,11 @@ import {
   LogOut,
   Trash2,
   MessageSquareText,
-  Monitor,
-  Moon,
   Shield,
-  Sun,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { getThemePref, setThemePref, type ThemePref } from '../../services/theme';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -29,12 +25,6 @@ interface SettingsModalProps {
   onSignOut: () => void;
   onDeleteAccount: () => void;
 }
-
-const APPEARANCE: { value: ThemePref; label: string; icon: LucideIcon }[] = [
-  { value: 'system', label: 'Automatic', icon: Monitor },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-];
 
 const Section = ({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) => (
   <section className="space-y-1.5">
@@ -85,12 +75,6 @@ export const SettingsModal = ({
   onSignOut,
   onDeleteAccount,
 }: SettingsModalProps) => {
-  const [theme, setTheme] = useState<ThemePref>(getThemePref);
-
-  useEffect(() => {
-    if (isOpen) setTheme(getThemePref());
-  }, [isOpen]);
-
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -99,11 +83,6 @@ export const SettingsModal = ({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const chooseTheme = (value: ThemePref) => {
-    setTheme(value);
-    setThemePref(value);
-  };
 
   // Close Settings first, then open the next sheet.
   const then = (fn: () => void) => () => {
@@ -137,42 +116,6 @@ export const SettingsModal = ({
             <X className="w-5 h-5" />
           </button>
         </div>
-
-        <Section
-          title="Appearance"
-          footer={
-            theme === 'system'
-              ? 'Automatic matches your device, switching between light and dark with it.'
-              : 'Saved on this device.'
-          }
-        >
-          <div className="p-2">
-            <div
-              role="radiogroup"
-              aria-label="Appearance"
-              className="grid grid-cols-3 gap-0.5 p-0.5 rounded-[9px] bg-mist/70"
-            >
-              {APPEARANCE.map(({ value, label, icon: Icon }) => {
-                const active = theme === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => chooseTheme(value)}
-                    className={`min-h-[40px] flex items-center justify-center gap-1.5 rounded-[7px] text-xs font-medium transition-all ${
-                      active ? 'bg-paper text-ink shadow-xs' : 'text-stone hover:text-ink'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </Section>
 
         {user && (
           <Section title="Your day">

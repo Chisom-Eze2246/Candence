@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bug, Check, Lightbulb, MessageCircle, Send, X, type LucideIcon } from 'lucide-react';
 import { sendFeedback, type FeedbackKind } from '../../services/supabase';
-import { isDarkActive } from '../../services/theme';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -51,8 +50,7 @@ const deviceSummary = () => {
           ? 'Safari'
           : 'Other';
   const installed = window.matchMedia?.('(display-mode: standalone)').matches ? ', Home Screen app' : '';
-  const dark = isDarkActive() ? ', dark mode' : '';
-  return `${os}, ${browser}, ${window.innerWidth}x${window.innerHeight}${installed}${dark}`;
+  return `${os}, ${browser}, ${window.innerWidth}x${window.innerHeight}${installed}`;
 };
 
 export const FeedbackModal = ({ isOpen, userId, email, page, onClose }: FeedbackModalProps) => {
