@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Copy, RefreshCw } from 'lucide-react';
+import { ArrowLeft, BellRing, Check, Copy, KeyRound, RefreshCw } from 'lucide-react';
 import { supabase } from '../services/supabase';
 import { formatShortDate } from '../services/storage';
 
+interface NotificationStatus {
+  ok: boolean;
+  missing: string[];
+  problem: string | null;
+}
+
 interface AdminStats {
   generatedAt: string;
+  notifications?: NotificationStatus;
   totals: Record<string, number | null>;
   signupsByDay: Record<string, number>;
   aiByDay: Record<string, number>;
@@ -82,6 +89,122 @@ const DailyBars = ({ title, data, unit }: { title: string; data: Record<string, 
           </tbody>
         </table>
       </details>
+    </section>
+  );
+};
+
+const toBase64Url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/** One key to copy into Vercel. */
+const KeyField = ({ name, value, note }: { name: string; value: string; note: string }) => {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs text-stone">
+        Vercel name: <strong className="text-ink font-mono">{name}</strong> · {note}
+      </p>
+      <div className="flex items-center gap-2">
+        <code className="flex-1 min-w-0 break-all px-3 py-2 rounded-xl bg-parchment border border-mist text-xs text-ink font-mono">
+          {value}
+        </code>
+        <button
+          onClick={() => navigator.clipboard?.writeText(value).then(() => setCopied(true))}
+          className="shrink-0 min-h-[40px] px-3 rounded-xl bg-wine text-white text-sm font-semibold inline-flex items-center gap-1.5"
+        >
+          {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/** Phone notification status, and a button that makes a new key pair in this browser only. */
+const NotificationKeys = ({ status }: { status?: NotificationStatus }) => {
+  const [keys, setKeys] = useState<{ publicKey: string; privateKey: string } | null>(null);
+  const [error, setError] = useState('');
+
+  const makeKeys = async () => {
+    setError('');
+    try {
+      const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+      const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+      if (raw.length !== 65 || !jwk.d) throw new Error('bad key');
+      setKeys({ publicKey: toBase64Url(raw), privateKey: jwk.d });
+    } catch {
+      setError("This browser couldn't make keys. Try Chrome, Safari or Edge on a computer.");
+    }
+  };
+
+  return (
+    <section className="bg-paper rounded-2xl border border-mist p-5 space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="font-semibold text-ink flex items-center gap-2">
+          <BellRing className="w-5 h-5 text-wine" />
+          Phone notifications
+        </h2>
+        {status && (
+          <span
+            className={`shrink-0 px-2.5 py-1 rounded-pill text-xs font-semibold ${
+              status.ok ? 'bg-success/10 text-ink' : 'bg-danger/[0.07] text-ink'
+            }`}
+          >
+            {status.ok ? 'Keys look right' : 'Needs fixing'}
+          </span>
+        )}
+      </div>
+      {status && !status.ok && (
+        <p className="text-sm text-ink">
+          {status.missing.length > 0 && <>Missing in Vercel: {status.missing.join(', ')}. </>}
+          {status.problem}
+        </p>
+      )}
+
+      {!keys ? (
+        <div className="space-y-2">
+          <p className="text-sm text-stone leading-relaxed">
+            Lost your keys, or they don't match? Make a new pair here. They're created in this browser and never sent
+            anywhere, so only you see them. Anyone who already turned on notifications will need to turn them on again
+            (Candence does this by itself the next time they open the app).
+          </p>
+          <button
+            onClick={makeKeys}
+            className="min-h-[44px] px-4 rounded-xl bg-paper border border-mist text-sm font-semibold text-ink inline-flex items-center gap-2 hover:border-wine"
+          >
+            <KeyRound className="w-4 h-4" />
+            Make new notification keys
+          </button>
+          {error && <p className="text-sm text-danger">{error}</p>}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <KeyField name="VITE_VAPID_PUBLIC_KEY" value={keys.publicKey} note="the long one" />
+          <KeyField name="VAPID_PRIVATE_KEY" value={keys.privateKey} note="the short one, keep it secret" />
+          <ol className="list-decimal pl-5 text-sm text-ink space-y-1.5 leading-relaxed">
+            <li>
+              In Vercel, open <strong>candence &gt; Settings &gt; Environment Variables</strong>.
+            </li>
+            <li>
+              Edit <strong className="font-mono">VITE_VAPID_PUBLIC_KEY</strong> and paste the long key. Do it for every row
+              (Production, Preview, Development).
+            </li>
+            <li>
+              Edit <strong className="font-mono">VAPID_PRIVATE_KEY</strong> and paste the short key, again in every row.
+            </li>
+            <li>
+              Go to <strong>Deployments</strong>, click <strong>⋯</strong> on the newest one, then{' '}
+              <strong>Redeploy</strong>.
+            </li>
+            <li>Come back here and tap Refresh. This card should say "Keys look right".</li>
+          </ol>
+          <p className="text-xs text-stone">
+            Don't close this page until both are saved: the keys aren't stored anywhere else. Never paste them into chat
+            or email.
+          </p>
+        </div>
+      )}
     </section>
   );
 };
@@ -189,6 +312,8 @@ export const AdminView = ({ onBack }: { onBack: () => void }) => {
             <DailyBars title="Sign-ups per day" data={state.data.signupsByDay} unit="sign-ups" />
             <DailyBars title="AI requests per day" data={state.data.aiByDay} unit="requests" />
           </div>
+
+          <NotificationKeys status={state.data.notifications} />
 
           <section className="bg-paper rounded-2xl border border-mist p-5 space-y-3">
             <h2 className="font-semibold text-ink">

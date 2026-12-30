@@ -90,13 +90,22 @@ export const enablePush = async (userId: string): Promise<EnableResult> => {
  * previous one (which this user can't overwrite). In that case get a fresh subscription.
  * Runs silently: it never asks for permission.
  */
+const toBase64Url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
 export const syncPushForUser = async (userId: string): Promise<void> => {
   if (getPushSupport() !== 'supported' || !VAPID_PUBLIC_KEY || Notification.permission !== 'granted') return;
   try {
     const reg = await registration();
     const existing = await reg?.pushManager.getSubscription();
     if (!reg || !existing) return;
-    if (await savePushSubscription(existing.toJSON(), userId)) return;
+    // Made with an older key (the keys were replaced): get a new subscription with the current key.
+    const usedKey = existing.options?.applicationServerKey;
+    const keyChanged =
+      usedKey instanceof ArrayBuffer &&
+      toBase64Url(new Uint8Array(usedKey)) !== VAPID_PUBLIC_KEY.trim().replace(/=+$/, '');
+    if (!keyChanged && (await savePushSubscription(existing.toJSON(), userId))) return;
+    if (keyChanged) await deletePushSubscription(existing.endpoint, userId).catch(() => undefined);
     await existing.unsubscribe().catch(() => undefined);
     const fresh = await reg.pushManager.subscribe({
       userVisibleOnly: true,

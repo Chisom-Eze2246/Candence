@@ -35,6 +35,7 @@ daily AI limit, habit cloud sync) was then rebuilt on top of it.
 api/plan.js                 Vercel serverless AI planner
 api/cron/checkins.js        push sender for morning check-ins and evening reflections
 api/feedback-notify.js      emails each new feedback report (Resend), called by a DB trigger
+api/_lib/vapid.js           VAPID key checks shared by the push sender and admin (not an endpoint)
 api/admin/stats.js          owner-only numbers for /admin (needs ADMIN_USER_IDS + SUPABASE_SERVICE_ROLE_KEY)
 design/share-image.html     source for the link-share image public/candence-og.png
 public/screens/             real app screenshots (WebP) used on the landing page; regenerate when screens change
@@ -92,6 +93,9 @@ Admin page: `/admin` (signed in) shows sign-ups, active people, AI use, feedback
 accounts from `api/admin/stats.js`. Access is by Supabase user ID in the Vercel env var
 `ADMIN_USER_IDS` (comma list; IDs, not emails, because email confirmation is off). A signed-in
 non-admin sees their own ID so the owner can copy it into Vercel. No admin data ships in the bundle.
+It also shows whether the notification keys are valid (`api/_lib/vapid.js`, shared with the push
+sender) and can make a new VAPID pair in the browser (WebCrypto, never sent anywhere). After a key
+change, `syncPushForUser` replaces subscriptions made with the old public key when the app opens.
 
 Visitor analytics: Vercel Web Analytics (`<Analytics>` in main.tsx, cookieless, page views only;
 enable it in Vercel > Analytics). Share links with `?utm_source=tiktok` or `?ref=<name>` to see
