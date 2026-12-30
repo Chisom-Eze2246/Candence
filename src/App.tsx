@@ -58,6 +58,8 @@ import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { ReminderBanner } from './components/common/ReminderBanner';
 import { CheckInModal, type CheckInSaveExtras } from './components/common/CheckInModal';
 import { DailyRhythmModal } from './components/common/DailyRhythmModal';
+import { WeeklyReviewModal } from './components/common/WeeklyReviewModal';
+import { markWeekReviewed, shouldSuggestWeekReview } from './services/weekReview';
 import { GuidedTour, buildTourSteps } from './components/common/GuidedTour';
 import { FeedbackModal } from './components/common/FeedbackModal';
 import { SettingsModal } from './components/common/SettingsModal';
@@ -134,6 +136,8 @@ export const App = () => {
   const [view, setView] = useState<ViewId>('landing');
   const [authOpen, setAuthOpen] = useState(false);
   const [aiPlannerOpen, setAiPlannerOpen] = useState(false);
+  const [weekReviewOpen, setWeekReviewOpen] = useState(false);
+  const [weekCardShown, setWeekCardShown] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [checkInKind, setCheckInKind] = useState<CheckInKind | null>(null);
   const [rhythmOpen, setRhythmOpen] = useState(false);
@@ -605,6 +609,32 @@ export const App = () => {
 
   const setEnergy = (energy: EnergyLevel) => setState((s) => ({ ...s, currentEnergy: energy }));
 
+  /* ---------------- Weekly review ---------------- */
+
+  // Suggest the review on Today (Sundays and Mondays) once this account's data is loaded.
+  useEffect(() => {
+    setWeekCardShown(cloudLoaded && shouldSuggestWeekReview(user?.id, state));
+    // Only re-check when the account or its loaded data changes, not on every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, cloudLoaded]);
+
+  const openWeekReview = () => {
+    markWeekReviewed(user?.id);
+    setWeekCardShown(false);
+    setWeekReviewOpen(true);
+  };
+
+  const saveFocus = (focus: string) => {
+    setState((s) => ({ ...s, primaryFocus: focus }));
+    if (user?.id) saveProfile(user.id, { onboardingCompleted: true, primaryFocus: focus });
+  };
+
+  const askCoachAboutWeek = (message: string) => {
+    setWeekReviewOpen(false);
+    navigate('coach');
+    sendMessage(message);
+  };
+
   /* ---------------- Onboarding ---------------- */
 
   const completeOnboarding = async (result: OnboardingResult) => {
@@ -747,6 +777,12 @@ export const App = () => {
                 navigate('plan');
               }}
               onOpenAIPlanner={() => setAiPlannerOpen(true)}
+              onOpenWeekReview={openWeekReview}
+              suggestWeekReview={weekCardShown}
+              onDismissWeekReview={() => {
+                markWeekReviewed(user?.id);
+                setWeekCardShown(false);
+              }}
             />
           )}
           {view === 'plan' && (
@@ -826,6 +862,15 @@ export const App = () => {
         onClose={closeCheckIn}
         onSave={saveCheckIn}
         onAddTask={addTask}
+      />
+      <WeeklyReviewModal
+        isOpen={weekReviewOpen}
+        state={state}
+        onClose={() => setWeekReviewOpen(false)}
+        onMoveTask={(task, dueDate) => updateTask({ ...task, dueDate })}
+        onDeleteTask={removeTask}
+        onSaveFocus={saveFocus}
+        onAskCoach={askCoachAboutWeek}
       />
       <DailyRhythmModal
         isOpen={rhythmOpen}
