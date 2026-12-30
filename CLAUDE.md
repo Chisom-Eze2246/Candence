@@ -55,6 +55,7 @@ src/services/rhythm.ts      circadian windows from wake/sleep times, which check
 src/services/push.ts        service worker registration, push subscribe/unsubscribe
 src/services/outbox.ts      offline-safe saving: failed task/goal/habit writes wait in localStorage
                             and retry (online, foreground, every 30 s, on load); SyncStatus shows it
+src/services/chat.ts        coach chat across devices: merge cloud + device history, upload what's missing
 src/services/goals.ts       goalProgress(): one progress number for a goal (linked tasks + steps)
 src/services/analytics.ts   Vercel Web Analytics filter: drops /admin, keeps only utm_*/ref/src query params
 src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
@@ -78,6 +79,9 @@ Daily rhythm (wake/sleep, check-in times, timezone, tour_completed) lives on `pr
 check-ins and evening reflections go in `checkins` (one per user, kind and day). The check-in modal
 opens when due while the app is open, or from `?checkin=morning|evening` (notification tap).
 Missing rhythm columns make `saveProfile` fall back to the base columns.
+Coach chat is saved to `chat_messages` as each message is sent (migration 20261230); on load the
+latest 300 are merged with the device copy by id and anything only the device has is uploaded. The
+greeting stays on the device. If the table is missing, chat keeps working on the device only.
 Feedback reports go to the `feedback` table (insert-only for the signed-in user, 10 per hour by
 trigger; read them in the Supabase dashboard). Each build records its commit as VITE_APP_VERSION.
 Account deletion: Settings > Delete Account calls the `delete_my_account()` RPC (migration
@@ -146,7 +150,6 @@ which channel brings visitors. Views are not URLs, so in-app screens don't appea
   that depends on them.
 
 ## Known gaps
-- Chat history lives in localStorage only.
 - No URL routing beyond /privacy and /terms.
 - Task due-time reminders only fire while the app is open; only check-ins are pushed.
 - Push needs the VAPID keys, CRON_SECRET, service role key and the pg_cron job to be set up.
