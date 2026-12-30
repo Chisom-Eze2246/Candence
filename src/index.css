@@ -5,13 +5,11 @@
 /*
  * Apple-style color tokens ("R G B" triplets, used by tailwind.config.js).
  * Values follow Apple's semantic system colors. Every text pair is at least 4.5:1:
- * stone on parchment 5.3 (light) / 9.6 (dark), on mist fills 4.7 / 4.8; wine-text on
- * parchment 5.0 / 7.5; white on wine 4.7 / 4.6; violet-text on blue tint 4.8 / 5.1.
- * Dark mode follows the device unless Settings > Appearance picks Light or Dark
- * (public/theme-init.js applies the choice before the page paints).
+ * stone on parchment 5.3, on mist fills 4.7; wine-text on parchment 5.0; white on wine 4.7;
+ * violet-text on blue tint 4.8. The app is light only (no dark mode).
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --c-parchment: 242 242 247; /* systemGroupedBackground */
   --c-paper: 255 255 255; /* secondarySystemGroupedBackground */
   --c-ink: 29 29 31; /* label */
@@ -28,52 +26,12 @@
   --c-green: 52 199 89; /* systemGreen: switches, success */
   --c-red: 215 0 21; /* error text */
   --glass: 255 255 255;
+  --glass-shine: 255 255 255;
+  --glass-shine-a: 0.5;
+  --glass-edge-a: 0.95;
+  --glass-lens-a: 0.9;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --c-parchment: 0 0 0;
-    --c-paper: 28 28 30;
-    --c-ink: 245 245 247;
-    --c-stone: 166 166 171;
-    --c-mist: 56 56 58;
-    --c-sep: 44 44 46;
-    --c-accent: 10 132 255;
-    --c-wine: 9 116 223;
-    --c-wine-text: 63 158 255;
-    --c-violet: 94 92 230;
-    --c-violet-text: 150 148 255;
-    --c-lilac: 24 49 75;
-    --c-lagoon: 28 28 30;
-    --glass: 28 28 30;
-    --c-green: 48 209 88;
-    --c-red: 255 105 97;
-  }
-}
-
-/* Chosen in Settings > Appearance (saved per device); Automatic follows the device. */
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --c-parchment: 0 0 0;
-  --c-paper: 28 28 30;
-  --c-ink: 245 245 247;
-  --c-stone: 166 166 171;
-  --c-mist: 56 56 58;
-  --c-sep: 44 44 46;
-  --c-accent: 10 132 255;
-  --c-wine: 9 116 223;
-  --c-wine-text: 63 158 255;
-  --c-violet: 94 92 230;
-  --c-violet-text: 150 148 255;
-  --c-lilac: 24 49 75;
-  --c-lagoon: 28 28 30;
-  --glass: 28 28 30;
-  --c-green: 48 209 88;
-  --c-red: 255 105 97;
-}
-:root[data-theme='light'] {
-  color-scheme: light;
-}
 
 @layer base {
   html {
@@ -110,10 +68,46 @@
 
 @layer components {
   /* Liquid Glass approximation, for navigation and controls only (never behind body text). */
+  /* Liquid Glass (Apple's material for the floating layer of navigation and controls only:
+     never behind body text, cards or lists). A translucent fill, a blur that keeps the colors
+     behind it lively, a bright hairline edge and a soft highlight along the top. */
   .glass {
-    background: rgb(var(--glass) / 0.72);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
+    background: linear-gradient(180deg, rgb(var(--glass-shine) / var(--glass-shine-a)) 0%, transparent 55%),
+      rgb(var(--glass) / 0.8);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+    backdrop-filter: blur(28px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgb(var(--glass-shine) / var(--glass-edge-a)),
+      inset 0 0 0 0.5px rgb(var(--glass-shine) / calc(var(--glass-edge-a) * 0.6));
+  }
+  /* Glass that floats free of the edges (tab bar, floating buttons) also casts a soft shadow. */
+  .glass-float {
+    box-shadow: inset 0 1px 0 rgb(var(--glass-shine) / var(--glass-edge-a)),
+      inset 0 0 0 0.5px rgb(var(--glass-shine) / calc(var(--glass-edge-a) * 0.6)),
+      0 10px 30px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.08);
+  }
+  /* The selected tab sits on a brighter lens of glass. */
+  .glass-lens {
+    background: rgb(var(--glass-shine) / var(--glass-lens-a));
+    box-shadow: inset 0 1px 0 rgb(var(--glass-shine) / var(--glass-edge-a)), 0 1px 4px rgb(0 0 0 / 0.08);
+  }
+  /* Glass controls give a little under a finger and spring back. */
+  .glass-press {
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .glass-press:active {
+    transform: scale(0.94);
+    transition-duration: 0.12s;
+  }
+  /* Scroll edge: content fades softly into the top bar instead of meeting a hard line. */
+  .glass-edge-bottom::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 14px;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgb(var(--c-parchment) / 0.55), rgb(var(--c-parchment) / 0));
   }
   /* The small handle at the top of a bottom sheet. */
   .sheet-grabber {
@@ -126,10 +120,31 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-lens {
+    background: rgb(var(--c-paper));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-lens {
+    background: rgb(var(--c-mist));
+  }
+  .glass-edge-bottom::after {
+    display: none;
+  }
+}
+
+/* Increase Contrast: solid bars with a clear edge. */
+@media (prefers-contrast: more) {
   .glass {
     background: rgb(var(--c-paper));
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px rgb(var(--c-ink) / 0.35);
+  }
+  .glass-lens {
+    background: rgb(var(--c-mist));
+    box-shadow: inset 0 0 0 1px rgb(var(--c-ink) / 0.35);
   }
 }
 
@@ -176,25 +191,6 @@
   scrollbar-width: none;
 }
 .no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-/* Show the screenshot that matches the current appearance (system or forced). */
-.only-dark {
-  display: none;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .only-dark {
-    display: block;
-  }
-  :root:not([data-theme='light']) .only-light {
-    display: none;
-  }
-}
-:root[data-theme='dark'] .only-dark {
-  display: block;
-}
-:root[data-theme='dark'] .only-light {
   display: none;
 }
 
@@ -257,4 +253,98 @@
   .caret {
     animation: none;
   }
+}
+
+/* ---------- Small moments of feedback (task and habit check-ins) ---------- */
+/* A checkmark that draws itself in. */
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.check-draw {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: check-draw 0.3s 0.06s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+/* A springy pop for a circle or cell that just got checked. */
+@keyframes pop {
+  0% {
+    transform: scale(0.7);
+  }
+  55% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop {
+  animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* A number that just changed (streaks, done counts). */
+@keyframes bump {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+}
+.bump {
+  display: inline-block;
+  animation: bump 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* A ring that draws around a check button before it fills. */
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: 76;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ring-draw {
+  stroke-dasharray: 76;
+  animation: ring-draw 0.32s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+/* Short sparks that burst out of a button once. */
+@keyframes spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) scaleY(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scaleY(1);
+  }
+}
+.spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 9px;
+  margin: -4.5px 0 0 -1.5px;
+  border-radius: 3px;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  animation: spark 0.55s 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+/* The "done today" ring glows once when a task is finished. */
+@keyframes ring-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(var(--c-wine) / 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgb(var(--c-wine) / 0);
+  }
+}
+.ring-pulse {
+  border-radius: 9999px;
+  animation: ring-pulse 0.7s ease-out;
 }

@@ -104,7 +104,7 @@ export const FloatingCoachWidget = ({
         onClick={() => setOpen(!open)}
         data-tour="coach-widget"
         aria-label="Open Candence quick assistant"
-        className="relative group p-1.5 rounded-2xl bg-paper border border-mist shadow-lg hover:border-wine hover:shadow-xl transition-all flex items-center gap-2"
+        className="relative group p-1.5 rounded-2xl glass glass-float glass-press flex items-center gap-2"
       >
         <MascotAvatar size="sm" showStatus={!open} statusText="AI" />
         <span className="hidden sm:inline-block pr-2 text-xs font-medium text-ink group-hover:text-wine transition-colors">

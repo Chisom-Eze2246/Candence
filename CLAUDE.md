@@ -60,13 +60,14 @@ src/services/chat.ts        coach chat across devices: merge cloud + device hist
 src/services/weekReview.ts  weekly review: last 7 days summed up, coach message, when to suggest it
 src/services/goals.ts       goalProgress(): one progress number for a goal (linked tasks + steps)
 src/services/analytics.ts   Vercel Web Analytics filter: drops /admin, keeps only utm_*/ref/src query params
-src/services/theme.ts       Appearance choice (system/light/dark), applies data-theme + theme-color
+src/components/common/motion.tsx  small feedback animations: DrawCheck, Burst (sparks), Bump, useFlip
+                            (rows slide when reordered), useSwipeRight (swipe a task row to check it), useFirstShow
 src/components/common/      AppIcon, TaskRow (the one task row used by Today and Planner), Navbar, MobileBottomNav, ReminderBanner, MascotAvatar, FloatingCoachWidget,
                             AuthModal, AIPlanModal, OnboardingModal (4 steps incl. daily
                             rhythm), GuidedTour (targets `data-tour` attributes), CheckInModal,
                             DailyRhythmModal (Navbar bell / mobile menu), RhythmFields,
                             FeedbackModal, SettingsModal (Navbar gear / "Settings" in mobile menu:
-                            Appearance, daily rhythm, tour, feedback, legal, sign out, delete
+                            daily rhythm, tour, feedback, legal, sign out, delete
                             account), DeleteAccountModal, WeeklyReviewModal (Today card on Sun/Mon
                             + "Look back at your week"), ResetPasswordModal (opens on the
                             PASSWORD_RECOVERY auth event), SyncStatus
@@ -125,19 +126,22 @@ which channel brings visitors. Views are not URLs, so in-app screens don't appea
 - AI plans are review-before-saving: nothing is written until the user clicks "Add to my plan".
 - The Gemini key stays server-side only.
 - Never commit `.env`, tokens or keys. Never paste secrets into chat.
-- Design: Apple-style (iOS/macOS Human Interface Guidelines), light and dark mode following the
-  system setting by default; Settings > Appearance can force Light or Dark (`src/services/theme.ts`
-  sets `data-theme` on `<html>`, saved in localStorage `candence-theme`; `public/theme-init.js`
-  applies it before first paint, as an external file because the CSP blocks inline scripts).
-  Never use Tailwind `dark:` classes; colors come from the CSS variables, which handle both. Token names in `tailwind.config.js` are kept from the
+- Design: Apple-style (iOS/macOS Human Interface Guidelines), **light mode only**: dark mode was
+  removed on 2026-12-30 at the owner's request (no Appearance setting, no dark colors or dark
+  screenshots). Don't add it back unless asked. Never use Tailwind `dark:` classes; colors come
+  from the CSS variables in `src/index.css`. Token names in `tailwind.config.js` are kept from the
   old theme but now point to CSS variables in `src/index.css`: parchment = grouped background,
   paper = card, ink = label, stone = secondary label, mist = fill (border-mist = separator),
   wine = system blue accent (text-wine uses a darker blue for contrast), violet = indigo,
   lilac = blue tint, lagoon = dark band. System font stack (no web fonts). Type scale follows
   iOS text styles (text-xs 13, sm 15, base 17 ...; nothing under 11px). Every text pair must
-  reach 4.5:1 in both modes; recheck when changing colors. Frosted `.glass` only for navigation
-  and controls, never behind body text. Modals are bottom sheets on phones (`sheet-in`,
-  `sheet-grabber`). Overlays use bg-black/40, never bg-ink (ink turns white in dark mode).
+  reach 4.5:1; recheck when changing colors. Everything should feel like Apple made
+  it (iOS look and behavior first). Liquid Glass (`.glass`, plus `.glass-float` for free-floating
+  pieces, `.glass-lens` for the selected tab, `.glass-press` for a spring on tap, `.glass-edge-bottom`
+  for the top bar's scroll edge) only on the floating layer: top bar, tab bar, floating coach button,
+  toasts. Never behind body text, cards, lists or sheets. Reduce Transparency and Increase Contrast
+  fall back to solid bars. Modals are bottom sheets on phones (`sheet-in`,
+  `sheet-grabber`). Overlays use bg-black/40, never bg-ink.
   Branding: the app icon (`AppIcon`, public/favicon.svg) is the logo in the top bar, sign-in,
   onboarding and footer. The mascot (`MascotAvatar`) is only for the AI coach: Coach view, floating
   coach widget (hidden on the Coach view), landing coach card, check-ins and the dashboard greeting.
@@ -151,6 +155,14 @@ which channel brings visitors. Views are not URLs, so in-app screens don't appea
   `toISOString().split('T')[0]` (UTC, wrong day near midnight).
 - Schema changes go in `supabase_schema.sql` and must be applied in Supabase before deploying code
   that depends on them.
+
+## Design references
+- open-ui library (github.com/21ar/open-ui, MIT; same content as openui.lol, whose MCP is not out yet):
+  phone recordings of app interactions with a DESIGN.md guide each. Fetch only what you need with a
+  sparse, blob-less clone into the scratchpad (`guides/index.json` maps app names to guides), and pull
+  frames from `video.mp4` with ffmpeg. Planner and habit apps in it: Things 3, Tiimo, Clear, Days,
+  Superlist, Twodos, Sortd, Gentler Streak, Not Boring Habits, Habitastic. Study, don't copy.
+- Mobbin MCP needs a paid Mobbin plan (the account is on the free plan).
 
 ## Known gaps
 - No URL routing beyond /privacy and /terms.

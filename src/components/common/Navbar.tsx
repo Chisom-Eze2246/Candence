@@ -29,7 +29,7 @@ const iconButton =
  * Sign out, feedback and appearance all live in Settings.
  */
 export const Navbar = ({ currentView, onNavigate, currentUser, onOpenAuth, onOpenRhythm, onOpenSettings }: NavbarProps) => (
-  <header className="sticky top-0 z-50 w-full glass border-b border-mist/70">
+  <header className="sticky top-0 z-50 w-full glass glass-edge-bottom">
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-3">
       <button
         type="button"
@@ -52,7 +52,7 @@ export const Navbar = ({ currentView, onNavigate, currentUser, onOpenAuth, onOpe
               onClick={() => onNavigate(id)}
               aria-current={currentView === id ? 'page' : undefined}
               className={`flex items-center gap-1.5 px-3 lg:px-3.5 min-h-[34px] rounded-pill text-xs font-medium transition-all ${
-                currentView === id ? 'bg-paper text-ink shadow-xs' : 'text-stone hover:text-ink'
+                currentView === id ? 'glass-lens text-ink' : 'text-stone hover:text-ink'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />

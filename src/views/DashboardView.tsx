@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { CalendarCheck, Check, ChevronRight, Moon, Plus, Sparkles, Sun, Sunrise, Sunset, X, type LucideIcon } from 'lucide-react';
 import { MascotAvatar } from '../components/common/MascotAvatar';
 import { TaskRow, taskTime } from '../components/common/TaskRow';
@@ -6,6 +7,7 @@ import type { EnergyLevel, Task, UserState, ViewId } from '../types';
 import { currentStreak, relativeDay, todayISO, toMinutes } from '../services/storage';
 import { findCheckin } from '../services/rhythm';
 import { goalProgress } from '../services/goals';
+import { Burst, Bump, DrawCheck, useFirstShow, useFlip } from '../components/common/motion';
 
 interface DashboardViewProps {
   state: UserState;
@@ -76,12 +78,31 @@ const useIsDesktop = () => {
   return match;
 };
 
+/** Keeps a list's rows sliding smoothly when a finished task sinks below the open ones. */
+const FlipStack = ({ children }: { children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useFlip(ref);
+  return (
+    <div ref={ref} className="relative space-y-2">
+      {children}
+    </div>
+  );
+};
+
 const ProgressRing = ({ done, total }: { done: number; total: number }) => {
   const pct = total ? done / total : 0;
   const r = 26;
   const c = 2 * Math.PI * r;
+  const allDone = total > 0 && done === total;
+  // Glow once each time another task is finished (not on first show).
+  const prev = useRef(done);
+  const [pulse, setPulse] = useState(0);
+  useEffect(() => {
+    if (done > prev.current) setPulse((p) => p + 1);
+    prev.current = done;
+  }, [done]);
   return (
-    <div className="relative w-16 h-16 shrink-0" aria-hidden="true">
+    <div key={pulse} className={`relative w-16 h-16 shrink-0 ${pulse ? 'ring-pulse' : ''}`} aria-hidden="true">
       <svg viewBox="0 0 64 64" className="w-16 h-16 -rotate-90">
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-mist" />
         <circle
@@ -91,17 +112,45 @@ const ProgressRing = ({ done, total }: { done: number; total: number }) => {
           fill="none"
           strokeWidth="6"
           strokeLinecap="round"
-          className="stroke-wine transition-all duration-500"
+          className="stroke-wine transition-[stroke-dashoffset] duration-700 ease-sheet"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct)}
         />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-ink">
-        {done}/{total}
+        {allDone ? (
+          <span className="text-wine">
+            <DrawCheck animate={pulse > 0} className="w-6 h-6" />
+          </span>
+        ) : (
+          <Bump value={done}>
+            {done}/{total}
+          </Bump>
+        )}
       </span>
     </div>
   );
 };
+
+/** Today's habit check: a ring draws around it, it fills with a pop, and sparks burst out. */
+const HabitDot = ({ done, animate }: { done: boolean; animate: boolean }) => (
+  <span className="relative w-[22px] h-[22px] shrink-0">
+    {animate && (
+      <svg viewBox="0 0 28 28" className="absolute -inset-[3px] w-[28px] h-[28px] -rotate-90" aria-hidden="true">
+        <circle cx="14" cy="14" r="12" fill="none" strokeWidth="2" className="stroke-success ring-draw" />
+      </svg>
+    )}
+    <span
+      key={animate ? 'on' : 'off'}
+      className={`absolute inset-0 rounded-full flex items-center justify-center transition-colors ${
+        done ? 'bg-success text-white' : 'border-2 border-stone/40'
+      } ${animate ? 'pop' : ''}`}
+    >
+      {done && <DrawCheck animate={animate} />}
+    </span>
+    {animate && <Burst distance={20} />}
+  </span>
+);
 
 export const DashboardView = ({
   state,
@@ -117,11 +166,30 @@ export const DashboardView = ({
 }: DashboardViewProps) => {
   const now = useMinute();
   const isDesktop = useIsDesktop();
+  // Sections rise in one after another the first time Today opens in a visit.
+  const firstShow = useFirstShow('today');
+  const enter = (i: number): { className: string; style?: CSSProperties } =>
+    firstShow ? { className: 'rise-in', style: { animationDelay: `${i * 70}ms` } } : { className: '' };
+  // "Mark as done" on the Up next card: show the check, then move on to the next task.
+  const [finishingId, setFinishingId] = useState<string | null>(null);
+  const finishUpNext = (id: string) => {
+    if (finishingId) return;
+    setFinishingId(id);
+    window.setTimeout(() => {
+      onToggleTask(id);
+      setFinishingId(null);
+    }, 420);
+  };
+  const [checkedHabit, setCheckedHabit] = useState<string | null>(null);
+  // The task that was Up next when Today opened; a new one slides in after it's done.
+  const firstUpNext = useRef<string | undefined>(undefined);
   const today = todayISO();
   const nowMins = now.getHours() * 60 + now.getMinutes();
 
   const earlier = state.tasks.filter((t) => t.dueDate && t.dueDate < today && !t.completed).sort(byTime);
   const todays = state.tasks.filter((t) => !t.dueDate || t.dueDate === today).sort(byTime);
+  // Within each part of the day, finished tasks sink below the open ones.
+  const openFirst = (list: Task[]) => [...list].sort((a, b) => Number(a.completed) - Number(b.completed));
   const all = [...earlier, ...todays];
   const doneCount = all.filter((t) => t.completed).length;
   const open = all.filter((t) => !t.completed);
@@ -131,6 +199,7 @@ export const DashboardView = ({
     earlier[0] ||
     todays.find((t) => !t.completed && (!taskTime(t) || toMinutes(taskTime(t)) + (t.durationMinutes || 30) >= nowMins)) ||
     open[0];
+  if (firstUpNext.current === undefined) firstUpNext.current = upNext?.id ?? '';
   const upNextLate = !!upNext && (earlier.includes(upNext) || (!!taskTime(upNext) && toMinutes(taskTime(upNext)) + (upNext.durationMinutes || 30) < nowMins));
 
   const goalTitle = (t: Task) => state.goals.find((g) => g.id === t.goalId)?.title;
@@ -223,7 +292,7 @@ export const DashboardView = ({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Greeting */}
-      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <header className={`flex flex-col lg:flex-row lg:items-end justify-between gap-4 ${enter(0).className}`} style={enter(0).style}>
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-stone">
             {now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
@@ -240,7 +309,7 @@ export const DashboardView = ({
         <div className="hidden md:flex gap-2">{actions(true)}</div>
       </header>
 
-      <div className="hidden md:block">{coachRow(true)}</div>
+      <div className={`hidden md:block ${enter(1).className}`} style={enter(1).style}>{coachRow(true)}</div>
 
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -249,7 +318,8 @@ export const DashboardView = ({
           {/* Up next */}
           <section
             aria-label="Up next"
-            className="bg-paper rounded-3xl border border-mist p-5 sm:p-6 shadow-xs"
+            className={`bg-paper rounded-3xl border border-mist p-5 sm:p-6 shadow-xs ${enter(1).className}`}
+            style={enter(1).style}
           >
             {all.length === 0 ? (
               <div className="text-center space-y-3 py-4">
@@ -286,7 +356,13 @@ export const DashboardView = ({
               </div>
             ) : (
               <div className="flex items-center gap-4 sm:gap-5">
-                <div className="flex-1 min-w-0 space-y-1">
+                <div
+                  key={upNext.id}
+                  className={`flex-1 min-w-0 space-y-1 transition-[opacity,transform] duration-300 ${
+                    finishingId === upNext.id ? 'opacity-0 -translate-y-1' : ''
+                  } ${upNext.id !== firstUpNext.current ? 'rise-in' : ''}`}
+                  style={finishingId === upNext.id ? { transitionDelay: '200ms' } : undefined}
+                >
                   <p
                     className={`text-xs font-semibold uppercase tracking-wide ${upNextLate ? 'text-danger' : 'text-wine'}`}
                   >
@@ -309,11 +385,15 @@ export const DashboardView = ({
                       .join(' · ') || `${open.length} task${open.length === 1 ? '' : 's'} left today`}
                   </p>
                   <button
-                    onClick={() => onToggleTask(upNext.id)}
-                    className="mt-3 min-h-[44px] px-5 rounded-xl bg-wine text-white text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90"
+                    onClick={() => finishUpNext(upNext.id)}
+                    className={`mt-3 min-h-[44px] px-5 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 bg-wine`}
                   >
-                    <Check className="w-4 h-4" strokeWidth={3} />
-                    Mark as done
+                    {finishingId === upNext.id ? (
+                      <DrawCheck animate className="w-4 h-4" />
+                    ) : (
+                      <Check className="w-4 h-4" strokeWidth={3} />
+                    )}
+                    {finishingId === upNext.id ? 'Done' : 'Mark as done'}
                   </button>
                 </div>
                 <div className="flex flex-col items-center gap-1">
@@ -324,7 +404,7 @@ export const DashboardView = ({
             )}
           </section>
 
-          <div className="md:hidden space-y-4">
+          <div className={`md:hidden space-y-4 ${enter(2).className}`} style={enter(2).style}>
             <div className="flex gap-2">{actions(false)}</div>
             {coachRow(false)}
           </div>
@@ -359,7 +439,7 @@ export const DashboardView = ({
 
           {/* The day */}
           {all.length > 0 && (
-            <section aria-label="Your day" className="space-y-5">
+            <section aria-label="Your day" className={`space-y-5 ${enter(3).className}`} style={enter(3).style}>
               {sections
                 .filter((s) => s.tasks.length > 0)
                 .map(({ part, tasks }) => {
@@ -377,11 +457,13 @@ export const DashboardView = ({
                           </span>
                         )}
                       </div>
-                      <div className="space-y-2">
-                        {tasks.map((t) => (
-                          <TaskRow key={t.id} task={t} goalTitle={goalTitle(t)} onToggle={onToggleTask} />
+                      <FlipStack>
+                        {openFirst(tasks).map((t) => (
+                          <div key={t.id} data-flip={t.id}>
+                            <TaskRow task={t} goalTitle={goalTitle(t)} onToggle={onToggleTask} />
+                          </div>
                         ))}
-                      </div>
+                      </FlipStack>
                     </div>
                   );
                 })}
@@ -398,12 +480,12 @@ export const DashboardView = ({
 
         <aside className="lg:col-span-4 space-y-6">
           {/* Habits */}
-          <section className="bg-paper rounded-3xl border border-mist p-5 space-y-3">
+          <section className={`bg-paper rounded-3xl border border-mist p-5 space-y-3 ${enter(2).className}`} style={enter(2).style}>
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-ink">Habits today</h3>
               {state.habits.length > 0 && (
                 <span className="text-xs text-stone">
-                  {habitsDone} of {state.habits.length} done
+                  <Bump value={habitsDone}>{habitsDone}</Bump> of {state.habits.length} done
                 </span>
               )}
             </div>
@@ -421,21 +503,19 @@ export const DashboardView = ({
                   return (
                     <li key={h.id}>
                       <button
-                        onClick={() => onCheckHabit(h.id)}
+                        onClick={() => {
+                          setCheckedHabit(done ? null : h.id);
+                          onCheckHabit(h.id);
+                        }}
                         aria-pressed={done}
                         className="w-full min-h-[48px] flex items-center gap-3 px-2 rounded-xl hover:bg-parchment transition-colors text-left"
                       >
-                        <span
-                          className={`w-[22px] h-[22px] rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                            done ? 'bg-success text-white' : 'border-2 border-stone/40'
-                          }`}
-                        >
-                          {done && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-                        </span>
+                        <HabitDot done={done} animate={done && checkedHabit === h.id} />
                         <span className={`flex-1 text-sm ${done ? 'text-stone' : 'text-ink'}`}>{h.title}</span>
                         {currentStreak(h.completedDates) > 0 && (
                           <span className="text-xs text-stone shrink-0">
-                            {currentStreak(h.completedDates)} day{currentStreak(h.completedDates) === 1 ? '' : 's'}
+                            <Bump value={currentStreak(h.completedDates)}>{currentStreak(h.completedDates)}</Bump> day
+                            {currentStreak(h.completedDates) === 1 ? '' : 's'}
                           </span>
                         )}
                       </button>
@@ -447,7 +527,7 @@ export const DashboardView = ({
           </section>
 
           {/* Goals */}
-          <section className="bg-paper rounded-3xl border border-mist p-5 space-y-3">
+          <section className={`bg-paper rounded-3xl border border-mist p-5 space-y-3 ${enter(3).className}`} style={enter(3).style}>
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-ink">Goals</h3>
               {state.goals.length > 0 && (

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Check, Flame, Plus, Trash } from 'lucide-react';
+import { Flame, Plus, Trash } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import type { NewHabit, UserState } from '../types';
 import { currentStreak, todayISO, toLocalISODate } from '../services/storage';
+import { Burst, Bump, DrawCheck } from '../components/common/motion';
 
 interface HabitsViewProps {
   state: UserState;
@@ -23,6 +24,8 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
   const [newTitle, setNewTitle] = useState('');
   const [newTargetPerWeek, setNewTargetPerWeek] = useState(7);
   const [newCategory, setNewCategory] = useState('craft');
+  // The day cell just checked, so only it plays the check animation.
+  const [justChecked, setJustChecked] = useState<string | null>(null);
 
   // The last 7 days, oldest first, ending today.
   const days: BoardDay[] = Array.from({ length: 7 }, (_, index) => {
@@ -39,8 +42,13 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
 
   const handleToggle = (habitId: string, dateStr: string, wasCompleted: boolean) => {
     onToggleHabitDate(habitId, dateStr);
-    if (!wasCompleted) {
-      confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
+    setJustChecked(wasCompleted ? null : `${habitId}:${dateStr}`);
+    // The bigger celebration is saved for finishing every habit today.
+    const othersDone = state.habits.every(
+      (h) => h.id === habitId || h.completedDates.includes(today),
+    );
+    if (!wasCompleted && dateStr === today && othersDone) {
+      confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
     }
   };
 
@@ -97,7 +105,11 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
       ) : (
         <>
           <p className="text-sm text-stone px-1">
-            Today: <span className="text-ink font-semibold">{habitsDoneToday} of {state.habits.length}</span> done ·
+            Today:{' '}
+            <span className="text-ink font-semibold">
+              <Bump value={habitsDoneToday}>{habitsDoneToday}</Bump> of {state.habits.length}
+            </span>{' '}
+            done ·
             showing the last 7 days
           </p>
           <div className="space-y-3">
@@ -120,7 +132,7 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
                         aria-hidden="true"
                       >
                         <Flame className="w-3.5 h-3.5" />
-                        {streakOf(habit)}
+                        <Bump value={streakOf(habit)}>{streakOf(habit)}</Bump>
                       </span>
                     )}
                     <button
@@ -136,6 +148,7 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
                   {days.map((day) => {
                     const isCompleted = habit.completedDates.includes(day.dateStr);
                     const isToday = day.dateStr === today;
+                    const animate = isCompleted && justChecked === `${habit.id}:${day.dateStr}`;
                     return (
                       <div key={day.dateStr} className="flex flex-col items-center gap-1">
                         <span
@@ -144,12 +157,14 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
                         >
                           {isToday ? 'Today' : day.dayName}
                         </span>
+                        <span className="relative w-full max-w-[52px] aspect-square">
                         <button
+                          key={animate ? 'on' : 'off'}
                           type="button"
                           onClick={() => handleToggle(habit.id, day.dateStr, isCompleted)}
                           aria-pressed={isCompleted}
                           aria-label={`${habit.title}, ${isToday ? 'today' : `${day.dayName} ${day.dayNumber}`}`}
-                          className={`w-full max-w-[52px] aspect-square rounded-xl flex items-center justify-center transition-all text-sm font-semibold ${
+                          className={`absolute inset-0 rounded-xl flex items-center justify-center transition-colors text-sm font-semibold ${animate ? 'pop' : ''} ${
                             isCompleted
                               ? 'bg-wine text-white'
                               : isToday
@@ -157,8 +172,10 @@ export const HabitsView = ({ state, onToggleHabitDate, onAddHabit, onDeleteHabit
                                 : 'border border-mist text-stone hover:border-stone'
                           }`}
                         >
-                          {isCompleted ? <Check className="w-4 h-4" strokeWidth={3} /> : day.dayNumber}
+                          {isCompleted ? <DrawCheck animate={animate} className="w-4 h-4" /> : day.dayNumber}
                         </button>
+                        {animate && <Burst distance={30} />}
+                        </span>
                       </div>
                     );
                   })}
