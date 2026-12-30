@@ -137,9 +137,9 @@ which channel brings visitors. Views are not URLs, so in-app screens don't appea
   iOS text styles (text-xs 13, sm 15, base 17 ...; nothing under 11px). Every text pair must
   reach 4.5:1; recheck when changing colors. Everything should feel like Apple made
   it (iOS look and behavior first). Liquid Glass (`.glass`, plus `.glass-float` for free-floating
-  pieces, `.glass-lens` for the selected tab, `.glass-press` for a spring on tap, `.glass-edge-bottom`
-  for the top bar's scroll edge) only on the floating layer: top bar, tab bar, floating coach button,
-  toasts. Never behind body text, cards, lists or sheets. Reduce Transparency and Increase Contrast
+  pieces, `.glass-lens` for the selected tab, `.glass-press` for a spring on tap) only on the floating
+  layer: top bar buttons, tab bar, floating coach button, toasts. The top bar itself is a soft
+  scroll edge (`.scroll-edge-top`), like iOS 26. Never behind body text, cards, lists or sheets. Reduce Transparency and Increase Contrast
   fall back to solid bars. Modals are bottom sheets on phones (`sheet-in`,
   `sheet-grabber`). Overlays use bg-black/40, never bg-ink.
   Branding: the app icon (`AppIcon`, public/favicon.svg) is the logo in the top bar, sign-in,
