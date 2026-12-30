@@ -30,7 +30,7 @@ export const MobileBottomNav = ({ currentView, onNavigate }: MobileBottomNavProp
               onClick={() => onNavigate(id)}
               aria-current={active ? 'page' : undefined}
               className={`glass-press w-full min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-[22px] text-[11px] font-medium transition-colors ${
-                active ? 'text-wine glass-lens' : 'text-stone hover:text-ink'
+                active ? 'text-wine glass-lens' : 'text-ink'
               }`}
             >
               <Icon className="w-[22px] h-[22px]" strokeWidth={active ? 2.25 : 1.75} />

@@ -28,7 +28,7 @@ export const SyncStatus = ({ pending, online, onRetry, raised }: SyncStatusProps
         raised ? 'bottom-[calc(env(safe-area-inset-bottom)+84px)]' : 'bottom-[calc(env(safe-area-inset-bottom)+16px)]'
       }`}
     >
-      <div className="glass glass-float rounded-2xl px-4 py-3 flex items-center gap-3">
+      <div className="glass glass-thick glass-float rounded-2xl px-4 py-3 flex items-center gap-3">
         <CloudOff className="w-4 h-4 text-stone shrink-0" aria-hidden="true" />
         <p className="flex-1 text-xs text-ink leading-snug">{text}</p>
         {online && pending > 0 && (

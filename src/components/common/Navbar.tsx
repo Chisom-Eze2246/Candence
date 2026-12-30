@@ -21,15 +21,16 @@ const NAV_ITEMS: { id: ViewId; label: string; icon: LucideIcon }[] = [
 ];
 
 const iconButton =
-  'w-10 h-10 inline-flex items-center justify-center rounded-full text-stone hover:text-ink hover:bg-mist/70 transition-colors';
+  'w-11 h-11 inline-flex items-center justify-center rounded-full text-ink glass glass-float glass-press';
 
 /**
  * Top bar. Signed in: logo, the five sections (from tablet width up; phones use the
  * bottom tab bar), reminders and Settings. Signed out: logo and the sign-in button.
- * Sign out, feedback and appearance all live in Settings.
+ * Sign out and feedback live in Settings. The bar itself is a soft scroll edge, with the
+ * buttons on Liquid Glass.
  */
 export const Navbar = ({ currentView, onNavigate, currentUser, onOpenAuth, onOpenRhythm, onOpenSettings }: NavbarProps) => (
-  <header className="sticky top-0 z-50 w-full glass glass-edge-bottom">
+  <header className="scroll-edge-top top-0 z-50 w-full">
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-3">
       <button
         type="button"
@@ -44,7 +45,7 @@ export const Navbar = ({ currentView, onNavigate, currentUser, onOpenAuth, onOpe
       </button>
 
       {currentUser && (
-        <nav aria-label="Sections" className="hidden md:flex items-center gap-0.5 p-1 rounded-pill bg-mist/70">
+        <nav aria-label="Sections" className="hidden md:flex items-center gap-0.5 p-1 rounded-pill glass glass-float">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -52,7 +53,7 @@ export const Navbar = ({ currentView, onNavigate, currentUser, onOpenAuth, onOpe
               onClick={() => onNavigate(id)}
               aria-current={currentView === id ? 'page' : undefined}
               className={`flex items-center gap-1.5 px-3 lg:px-3.5 min-h-[34px] rounded-pill text-xs font-medium transition-all ${
-                currentView === id ? 'glass-lens text-ink' : 'text-stone hover:text-ink'
+                currentView === id ? 'glass-lens text-ink' : 'text-ink/80 hover:text-ink'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -62,7 +63,7 @@ export const Navbar = ({ currentView, onNavigate, currentUser, onOpenAuth, onOpe
         </nav>
       )}
 
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         {currentUser ? (
           <>
             {onOpenRhythm && (
